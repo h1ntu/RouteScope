@@ -4,8 +4,10 @@
 
 <h1 align="center">RouteScope</h1>
 <p align="center">STALZONE tunnel measurements and route selection for Steam and EXBO</p>
-<p align="center"><a href="README.md">Русский</a> · <b>English</b> · <a href="CHANGELOG.md">v3.1.3</a></p>
+<p align="center"><a href="README.md">Русский</a> · <b>English</b> · <a href="CHANGELOG.md">v3.1.4</a></p>
 <p align="center"><b>Windows x64</b> · .NET 8 · WPF · <a href="LICENSE">MIT</a></p>
+
+RouteScope is an independently maintained fork of [STALZONE Tunnel Switcher](https://github.com/SilentBless/stalzone-tunnel-switcher) by **SilentBless**. It runs without installing the original application.
 
 RouteScope compares tunnel latency, jitter and failed probes. Select a row to inspect the response times, then check the game log to see which node the client actually used.
 
@@ -15,7 +17,7 @@ RouteScope compares tunnel latency, jitter and failed probes. Select a row to in
 
 ## First launch
 
-Extract **RouteScope-v3.1.3-win-x64.zip** to a writable folder and open `TunnelLab.exe`. The source archive is for developers.
+Extract **RouteScope-v3.1.4-win-x64.zip** to a writable folder and open `TunnelLab.exe`. The source archive is for developers.
 
 Choose English or Russian and decide whether to animate the ASCII background. Use **⚙ Settings** next to History to change either preference later. With animation off the background stays still, including when the pointer moves. Animation also pauses when the window is minimized or inactive.
 
