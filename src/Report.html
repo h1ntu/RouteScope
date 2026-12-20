@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RouteScope · Отчёт</title>
+<style>
+:root{color-scheme:dark;--base:#080808;--panel:#101010;--muted:#b6b6b6;--line:#343434;--text:#f1f1f1;--mint:#F3F3F3;--yellow:#FFFFFF;--blue:#bebebe}
+*{box-sizing:border-box}body{margin:0 auto;padding:30px 4vw 50px;max-width:1530px;font:15px/1.5 "Cascadia Mono","Lucida Console",monospace;background:var(--base);color:var(--text);font-variant-numeric:tabular-nums}
+header,.flex,.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px}
+header{padding-bottom:22px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.logo{display:flex;align-items:center;gap:12px;font-size:21px;font-weight:650;letter-spacing:-.4px}
+small,.small,.muted,footer{font-size:13px;color:var(--muted)}
+h1,h2,p{margin:0}h1{font-size:32px;letter-spacing:-1px}h2{font-size:20px}
+b,strong{font-weight:600}.green{color:var(--mint)}.warn{color:var(--yellow)}
+section{border:1px solid var(--line);border-radius:14px;padding:22px;background:var(--panel);margin:18px 0}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);margin:20px 0;gap:14px}
+.metric{border-left:2px solid #454545;padding-left:13px}.metric:first-child{border-color:var(--mint)}
+.metric span{display:block;color:var(--muted);font-size:13px}.metric b{font-size:24px}
+button,input,select{font:inherit;border:1px solid #454545;border-radius:8px;color:var(--text);background:#232323;padding:8px 13px}
+button,select{cursor:pointer}button:hover,select:hover{border-color:var(--mint)}
+button.active{background:#383838;border-color:#737373;color:var(--mint)}
+.controls{display:flex;flex-wrap:wrap;gap:8px}input{width:176px}input::placeholder{color:var(--muted)}
+.chart{position:relative;margin:10px 0 0}.chart svg{width:100%;height:218px;display:block}
+#tip{position:absolute;background:#101010;color:white;border:1px solid #585858;pointer-events:none;padding:7px 12px;border-radius:6px;top:8px;font-size:13px;white-space:pre-line}
+#detail{color:var(--muted);font-size:14px}.scroll{overflow:auto;max-height:64vh;border:1px solid var(--line);border-radius:12px;margin:14px 0 22px}
+table{width:100%;border-collapse:separate;border-spacing:0;text-align:right;font-size:14px;white-space:nowrap}th,td{padding:11px 14px;border-bottom:1px solid #2d2d2d}
+th{position:sticky;top:0;background:#252525;color:#c9c9c9;cursor:pointer;font-weight:500;z-index:1}
+td:nth-child(2),th:nth-child(2),th:nth-child(1),td:nth-child(1){text-align:left}td:nth-child(2){font-weight:600}td:first-child{color:var(--muted);width:45px}
+tbody tr{cursor:pointer;background:#191919}tbody tr:hover{background:#292929}tbody tr.sel{background:#323232;color:#ededed}tbody tr.sel td:first-child{box-shadow:inset 3px 0 var(--mint)}
+details{color:var(--muted);max-width:990px}summary{cursor:pointer;color:var(--text)}details p{margin:8px 0}footer{margin-top:22px}
+#help{position:fixed;z-index:10;pointer-events:none;max-width:min(360px,calc(100vw - 24px));padding:13px 15px;line-height:1.45;font-size:14px;white-space:pre-line;background:#333333;color:#f3f3f3;border:1px solid #757575;border-radius:10px;box-shadow:0 6px 26px #0005}
+#help strong{display:block;color:var(--mint);margin-bottom:5px}.metric[data-help]{cursor:help}th[data-help]{text-decoration:underline dotted #8d8d8d;text-underline-offset:5px}
+#events{margin-bottom:20px}#track{display:flex;align-items:end;gap:1px;height:32px;background:#191919;margin:8px 0;border-bottom:1px solid var(--line)}
+#track i{flex:1 1 0;height:100%;display:flex;align-items:end;cursor:crosshair}#track i:hover{background:#626262}#track b{display:block;width:100%;min-height:2px}
+#comparison{border-top:1px solid var(--line);margin-top:16px;padding-top:13px}#comparison button{font-size:13px;padding:6px 10px}
+#compareValues{margin-top:7px;color:#cdcdcd}button:disabled{opacity:.48;cursor:default}
+@media(max-width:850px){.grid{grid-template-columns:repeat(3,1fr)}section{padding:14px}.metric b{font-size:20px}body{padding:15px}h1{font-size:26px}}
+@media(max-width:480px){.grid{grid-template-columns:repeat(2,1fr)}}
+button,input,select{background:#202020;border-color:#414141;border-radius:7px}button:hover,select:hover{border-color:#808080}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #F3F3F3;outline-offset:2px}section{border-radius:12px}.logo{font-size:20px}.logo small{letter-spacing:.2px;font-weight:600}.metric{background:#1C1C1C;border-radius:6px;padding:10px 12px}tbody tr.sel{background:#494949}*{scrollbar-color:#555555 #1a1a1a;scrollbar-width:thin}
+section,button,select,input,.metric,#help{border-radius:0} </style></head>
+<body>
+<div role="tooltip" id="help" hidden></div>
+<header><div class="logo"><svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#090909"/><path d="M5,45 L5,33 C5,16 16,5 32,5 C48,5 59,16 59,33 L59,45 L50,45 L50,33 C50,22 43,14 32,14 C21,14 14,22 14,33 L14,45 Z" fill="#FFFFFF"/><path d="M18,44 L18,33 C18,25 24,19 32,19 C40,19 46,25 46,33 L46,44 L40,40 L40,33 C40,28 37,25 32,25 C27,25 24,28 24,33 L24,40 Z" fill="#AAAAAA"/><path d="M28,34 L36,34 L53,57 L11,57 Z" fill="#F8F8F8"/><path d="M31,38 L33,38 L34,43 L30,43 Z M30,47 L34,47 L36,58 L28,58 Z" fill="#090909"/></svg> RouteScope <small>STALZONE</small></div><div id="when" class="muted"></div></header>
+<div class="flex"><div><div id="run" class="muted"></div><h1>Сравнение туннелей</h1></div><div class="controls"><button id="slice" title="Ограничить рейтинг и график узла первыми 60 раундами">Первые 60</button><button id="omit" class="active">Без MSK2 и MSK2X</button><button id="all">Все группы</button></div></div>
+<section><div class="bar"><div><small id="role"></small><h2 id="node" class="green"></h2></div><div class="controls"><select id="layer" aria-label="Участок"><option>Суммарный RTT</option><option>ПК → туннель</option><option>Туннель → backend</option></select><button id="best">К лидеру</button></div></div>
+<div class="grid" id="metrics"></div>
+<div class="chart"><svg id="plot" role="img" aria-label="Задержка по раундам, мс"></svg><div id="tip" hidden></div></div>
+<div id="detail"></div>
+<div id="comparison"><div class="bar"><span id="compareTitle" class="muted">Можно сопоставить этот узел с другим замером на ПК</span><div class="controls"><button id="import">Сравнить с отчётом…</button><button id="reset" hidden>Убрать</button></div></div>
+<input id="file" type="file" accept=".html" hidden><div id="compareValues" hidden></div></div></section>
+<div id="events"><div class="bar"><strong>Неудачные пробы за всю серию</strong><small id="scope"></small></div><div id="track"></div><div class="small" id="hover"></div><div id="joint" class="small" style="margin-top:5px"></div></div>
+<div class="bar"><div><h2>Рейтинг узлов</h2><small id="count"></small></div><div class="controls"><select id="group" aria-label="Фильтр по группе"><option value="">Все доступные</option></select><input id="search" type="search" placeholder="Поиск по узлу" aria-label="Поиск по узлу"></div></div>
+<div class="scroll"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
+<details><summary>Как читать результат и из чего складывается балл</summary>
+<p>RTT в миллисекундах складывается из времени ответа на UDP-пробу и задержки до backend, которую сообщает туннель. P95 и P99 показывают границы для 95% и 99% успешных ответов. При числе ответов меньше 100 значение P99 совпадает с максимумом. Джиттер здесь равен среднему абсолютному изменению RTT между соседними успешными пробами без пропуска.</p>
+<p>Меньший балл лучше. Формула расчёта — 0,50 × медиана + 0,35 × P95 + 0,15 × P99 + 0,50 × джиттер + 1000 × доля неудач + 5 × длина самой длинной серии неудач сверх первой + 100 × доля ответов с лимитом от всех проб. Узлы с менее чем 95% ответов или лимитом в последней пробе исключены из рекомендаций. До 30 раундов вывод предварительный.</p>
+<p>В графике разрывы с белой отметкой означают неудачные пробы. Пунктир показывает медиану выбранного участка. Числа над графиком относятся к суммарному RTT. Потери игровых пакетов и регистрацию попаданий можно проверять только в самой игре.</p></details>
+<footer id="source"></footer>
+<script type="application/json" id="payload">/*RUN_DATA*/</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),data=JSON.parse($('payload').textContent);
+const fmt=(x,n=1)=>x==null?'—':(Math.round((x+1e-9)*10**n)/10**n).toFixed(n).replace('.',','), date=new Date(data.Start),end=new Date(data.End);
+$('when').textContent=date.toLocaleDateString('ru-RU')+'   ·   '+date.toLocaleTimeString('ru-RU')+' – '+end.toLocaleTimeString('ru-RU');
+$('run').textContent=(data.Label||'Серия')+'   /   '+data.Done+' из '+data.Rounds+' раундов   /   '+data.routes.length+' узл.';
+$('source').textContent='Каталог · '+data.Source+'   /   UDP   /   Тайм-аут 1 с   /   Локальный отчёт RouteScope';
+const cols=[['№','rank'],['Узел','Name'],['Медиана','Median'],['P95','P95'],['P99','P99'],['Макс.','Peak'],['Джиттер','Jitter'],['Неудачи','FailPct'],['Подряд','Chain'],['Лимиты','Limits'],['Балл','Score']];
+const box=$('help');
+let pending,hot=null;
+function explain(el,k,label,r){
+ let text=data.tips[k];
+ if(k==='Score'&&r?.Good)text+='\n\n'+r.Name+'   ·   '+fmt(r.Score,2)+' балла\nЗадержка '+fmt(.5*r.Median+.35*r.P95+.15*r.P99,2)+'   ·   джиттер '+fmt(.5*(r.Jitter||0),2)+'\nНеудачи '+fmt(1000*r.Failed/r.Count,2)+'   ·   подряд '+5*Math.max(0,r.Chain-1)+'   ·   лимиты '+fmt(100*r.Limits/r.Count,2);
+ el.dataset.help=text;el.dataset.caption=label;
+ if(el.tagName==='TH'||el.classList.contains('metric'))el.tabIndex=0;
+}
+function hideHelp(){clearTimeout(pending);box.hidden=true;hot=null}
+function showHelp(e){
+ const t=e.target.closest('[data-help]');if(!t||hot===t)return;
+ hideHelp();hot=t;
+ pending=setTimeout(()=>{
+   if(!t.isConnected){hideHelp();return}
+   const cap=document.createElement('strong');cap.textContent=t.dataset.caption;
+   box.replaceChildren(cap,document.createTextNode(t.dataset.help));box.hidden=false;
+   const pos=t.getBoundingClientRect(),x=e.clientX||pos.left,y=e.clientY||pos.bottom;
+   box.style.left=Math.max(10,Math.min(innerWidth-box.offsetWidth-12,x+12))+'px';
+   box.style.top=Math.max(8,Math.min(innerHeight-box.offsetHeight-10,y+box.offsetHeight+25>innerHeight?pos.top-box.offsetHeight-9:y+15))+'px';
+ },215);
+}
+document.addEventListener('pointerover',showHelp);document.addEventListener('focusin',showHelp);
+document.addEventListener('pointerout',e=>{if(hot&&!hot.contains(e.relatedTarget))hideHelp()});
+document.addEventListener('focusout',hideHelp);document.addEventListener('scroll',hideHelp,true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideHelp();if(e.key==='Enter'&&e.target.tagName==='TH')e.target.click()});
+for(const [id,key,label] of [['best','Leader','К лидеру'],['group','Filter','Фильтр группы'],['omit','Omit','Без MSK2 и MSK2X'],['slice','Slice','Первые 60 раундов'],['detail','Extra','Лимиты и скачки']]){
+ $(id).removeAttribute('title');explain($(id),key,label);
+}
+let omit=data.routes.some(x=>!['MSK2','MSK2X'].includes(x.v.Group)),selected=null,leader=null,sort='rank',dir=1,visible=[],other=null,slice=false;
+const prefix=data.first60.map(v=>({v,points:data.routes.find(x=>x.v.Group===v.Group&&x.v.Name===v.Name).points.slice(0,60)})),shared=[];
+$('slice').hidden=!prefix.length;
+$('slice').onclick=()=>{slice=!slice;selected=null;$('slice').classList.toggle('active',slice);$('slice').textContent=slice?'✓ Первые 60':'Первые 60';render()};
+function events(){
+ const total=data.routes.length;
+ let all=0,wide=0,peak=0;
+ const explain='Полная выборка, '+total+' узл. Высота столбца — доля неудач. Белым отмечены раунды с долей от 50%.';
+ for(let i=0;i<data.Done;i++){
+  const misses=data.routes.filter(x=>x.points[i][1]==null).length;
+  all+=misses;peak=Math.max(peak,misses);if(misses*2>=total){wide++;shared.push(i)}
+  const tick=document.createElement('i'),bar=document.createElement('b');
+  bar.style.height=100*misses/total+'%';bar.style.background=misses*2>=total?'#FFFFFF':misses?'#bebebe':'#515151';
+  tick.append(bar);$('track').append(tick);
+  const times=data.routes.map(x=>x.points[i][0]).sort();
+  tick.onpointerenter=()=>{$('hover').textContent='Раунд '+(i+1)+'   ·   '+times[0]+' – '+times.at(-1)+'   ·   Неудачи: '+misses+' из '+total+' ('+fmt(misses*100/total)+'%)'};
+ }
+ $('hover').textContent=explain;$('track').onpointerleave=()=>{$('hover').textContent=explain};
+ $('scope').textContent='Всего '+all+' из '+data.Done*total+'   ·   Раунды с ≥ 50% неудач: '+wide+'   ·   Пик: '+peak+' из '+total;
+ if(wide)$('scope').className='warn small';
+}
+function compare(){
+ $('reset').hidden=!other;
+ const el=$('compareValues');el.hidden=!other||!selected;
+ if(!other){$('compareTitle').textContent='Можно сопоставить этот узел с другим замером на ПК';return}
+ const trim=slice&&other.first60?.length;
+ $('compareTitle').textContent='Другой замер   ·   '+new Date(other.Start).toLocaleString('ru-RU')+'   ·   '+other.Label+'   ·   '+(trim?60:other.Done)+' раундов';
+ if(!selected)return;
+ const r=(trim?other.first60:other.routes.map(x=>x.v)).find(v=>v.Name===selected.v.Name&&v.Group===selected.v.Group);
+ el.textContent=r?'В том замере для '+r.Name+'     ·     Медиана '+fmt(r.Median)+' мс    ·    P95 '+fmt(r.P95)+' мс    ·    P99 '+fmt(r.P99)+' мс    ·    Джиттер '+fmt(r.Jitter,2)+' мс    ·    Неудачи '+fmt(r.FailPct,2)+'%':'В другом замере нет этого узла.';
+}
+$('import').onclick=()=>$('file').click();
+$('reset').onclick=()=>{other=null;compare()};
+$('file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  if(file.size>40000000)throw Error();
+  const src=await file.text(),tag='<script type="application/json" id="payload">',start=src.indexOf(tag);
+  if(start<0)throw Error();
+  const obj=JSON.parse(src.substring(start+tag.length,src.indexOf('</'+'script>',start)));
+  if(!obj.routes?.length||!Array.isArray(obj.first60)||![...obj.routes.map(x=>x.v),...obj.first60].every(v=>typeof v?.Name==='string'&&['Median','P95','P99','Jitter','FailPct'].every(k=>v[k]===null||Number.isFinite(v[k]))))throw Error();
+  other=obj;compare();
+ }catch{other=null;compare();$('compareTitle').textContent='Выберите «Отчёт.html» из папки другого замера RouteScope.'}
+ e.target.value='';
+};
+function groups(){
+ $('group').length=1;
+ [...new Set(base().map(x=>x.v.Group))].sort().forEach(g=>$('group').add(new Option(g,g)));
+ $('omit').classList.toggle('active',omit);$('all').classList.toggle('active',!omit);
+}
+function base(){return (slice?prefix:data.routes).filter(x=>!omit||!['MSK2','MSK2X'].includes(x.v.Group))}
+function render(){
+ hideHelp();
+ const q=$('search').value.trim().toUpperCase(),g=$('group').value;
+ visible=base().filter(x=>(!g||x.v.Group===g)&&x.v.Name.toUpperCase().includes(q));
+ leader=visible.find(x=>x.v.Eligible);
+ if(!visible.includes(selected))selected=leader||visible[0];
+ visible.forEach((x,i)=>x.v.rank=i+1);
+ visible.sort((a,b)=>{let x=a.v[sort],y=b.v[sort];return x==null||y==null?(x==null)-(y==null):dir*(typeof x==='string'?x.localeCompare(y):x-y)});
+ $('head').replaceChildren();$('rows').replaceChildren();
+ for(const [label,key] of cols){
+  const t=document.createElement('th');t.textContent=label+(sort===key?(dir>0?' ↑':' ↓'):'');t.onclick=()=>{dir=sort===key?-dir:1;sort=key;render()};explain(t,key,label);$('head').append(t);
+ }
+ for(const item of visible){
+  const r=item.v,tr=document.createElement('tr');tr.tabIndex=0;
+  if(item===selected)tr.className='sel';
+  for(const [label,key] of cols){
+   const el=document.createElement('td'),v=r[key];
+   el.textContent=key==='Name'?v+(r.Status?' · '+r.Status:''):key==='rank'?(r.Eligible?v:'—'):['Chain','Limits'].includes(key)?v:key==='FailPct'?fmt(v,2)+'%':fmt(v,key==='Jitter'?2:1);
+   if((key==='FailPct'||key==='Limits')&&v>0)el.className='warn';
+   explain(el,key,label,r);tr.append(el);
+  }
+  tr.onclick=()=>{selected=item;render();if($('plot').getBoundingClientRect().bottom<0)$('role').scrollIntoView({block:'start'})};
+  tr.onkeydown=e=>{if(e.key==='Enter')tr.click()};$('rows').append(tr);
+ }
+ $('count').textContent='Показано '+visible.length+' из '+data.routes.length+'   ·   Выберите строку для графика. Нажмите на заголовок для сортировки.';
+ $('best').disabled=!leader;
+ $('role').textContent=(slice?'Первые 60 раундов   /   ':'')+(!selected?'Проверьте фильтр':!leader?'Нет рекомендации · менее 95% ответов или лимит в последней пробе':selected===leader?(data.Done<30?'Предварительный лидер':'Лучший балл в выборке'):'Выбранный узел');
+ $('node').textContent=selected?selected.v.Group+'  /  '+selected.v.Name:'Нет узлов';
+ $('metrics').replaceChildren();$('detail').textContent='';
+ if(selected){
+  const r=selected.v;
+  [['Медиана',fmt(r.Median)+' мс'],['P95',fmt(r.P95)+' мс'],['P99',fmt(r.P99)+' мс'],['Джиттер',fmt(r.Jitter,2)+' мс'],['Ответы',r.Good+' / '+r.Count],['Неудачи',fmt(r.FailPct,2)+'%']].forEach(([l,v])=>{
+   const d=document.createElement('div');d.className='metric';const a=document.createElement('span'),b=document.createElement('b');a.textContent=l;b.textContent=v;d.append(a,b);explain(d,({'Медиана':'Median','Джиттер':'Jitter','Ответы':'Good','Неудачи':'FailPct'})[l]||l,l);$('metrics').append(d)
+  });
+  $('detail').textContent='Медиана до туннеля '+fmt(r.Local)+' мс   ·   До backend '+fmt(r.Remote)+' мс   ·   Скачки > 10 мс над медианой: '+r.Spikes+'   ·   Неудач подряд: '+r.Chain+'   ·   Лимиты: '+r.Limits;
+ }
+ const full=selected&&data.routes.find(a=>a.v.Group===selected.v.Group&&a.v.Name===selected.v.Name);
+ $('joint').textContent=full&&data.routes.length>=4&&full.v.Failed?full.v.Name+'   ·   Неудач в отмеченных раундах: '+shared.filter(i=>full.points[i][1]==null).length+' из '+full.v.Failed+'. Совпадение по времени не устанавливает причину.':'';
+ draw();compare();
+}
+function draw(){
+ const p=$('plot'),tip=$('tip');tip.hidden=true;p.innerHTML='';p.onpointermove=null;
+ if(!selected)return;
+ const pts=selected.points,k=$('layer').selectedIndex,ys=pts.map(a=>a[1]==null?null:k?a[k]:a[1]+a[2]),vs=ys.filter(x=>x!=null).sort((a,b)=>a-b);
+ const w=Math.max(210,p.clientWidth),n=ys.length,lo=Math.max(0,Math.floor((vs[0]??0)-1)),hi=Math.max(lo+4,Math.ceil((vs.at(-1)??1)+1)),x=i=>52+i*(w-68)/Math.max(1,n-1),y=t=>180-158*(t-lo)/(hi-lo);
+ let d='',pen=false,s='',m=vs.length,mid=m?(vs[m>>1]+vs[(m-1)>>1])/2:0;
+ for(let i=0;i<5;i++){let t=lo+(hi-lo)*i/4;s+='<path stroke="#393939" d="M52 '+y(t)+'H'+(w-16)+'"/><text fill="#ababab" x="42" y="'+(y(t)+4)+'" text-anchor="end">'+fmt(t)+'</text>'}
+ if(m)s+='<path stroke="#bebebe" stroke-dasharray="4 5" d="M52 '+y(mid)+'H'+(w-16)+'"/>';
+ ys.forEach((v,i)=>{if(v==null){s+='<path stroke="#FFFFFF" stroke-width="3" d="M'+x(i)+' 171v9"/>';pen=false;return}
+ d+=(pen?'L':'M')+x(i)+' '+y(v);pen=true;if(n<50||ys[i-1]==null&&ys[i+1]==null)s+='<circle fill="#F3F3F3" cx="'+x(i)+'" cy="'+y(v)+'" r="2"/>'});
+ s+='<path d="'+d+'" stroke="#F3F3F3" stroke-width="1.8" fill="none" stroke-linejoin="round"/>';
+ let steps=Math.max(1,Math.min(n-1,Math.floor(w/130)));
+ for(let j=0;j<=steps;j++){let i=Math.round((n-1)*j/steps);s+='<text fill="#ababab" text-anchor="'+(j===0?'start':j===steps?'end':'middle')+'" x="'+x(i)+'" y="207">'+pts[i][0].slice(0,8)+'</text>';if(n===1)break}
+ p.innerHTML='<g font-size="12">'+s+'</g><path id="cursor" stroke="#bababa" opacity=".8"/>';
+ p.onpointermove=e=>{const i=Math.max(0,Math.min(n-1,Math.round((e.clientX-p.getBoundingClientRect().left-52)*(n-1)/(w-68))));
+ $('cursor').setAttribute('d','M'+x(i)+' 18V180');tip.textContent='#'+(i+1)+'   '+pts[i][0]+'\n'+(ys[i]==null?pts[i][4]:fmt(ys[i],2)+' мс')+(pts[i][3]?' · лимит':'');tip.hidden=false;tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,x(i)+8))+'px'};
+ p.onpointerleave=()=>{tip.hidden=true;if($('cursor'))$('cursor').removeAttribute('d')};
+}
+function toggle(b){omit=b;selected=null;$('search').value='';groups();render()}
+$('omit').onclick=()=>toggle(true);$('all').onclick=()=>toggle(false);$('best').onclick=()=>{selected=leader;render()};
+$('group').onchange=()=>{selected=null;render()};$('search').oninput=render;$('layer').onchange=draw;window.addEventListener('resize',draw);groups();events();render();
+</script></body></html>

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <TargetFramework>net8.0-windows</TargetFramework><UseWPF>true</UseWPF>
+  <OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
+  <RuntimeIdentifier>win-x64</RuntimeIdentifier><NuGetAudit>false</NuGetAudit>
+  <EnableDefaultPageItems>false</EnableDefaultPageItems>
+  <StartupObject>Checks</StartupObject>
+  <NoWarn>$(NoWarn);CS1998</NoWarn>
+ </PropertyGroup>
+ <ItemGroup>
+  <Compile Include="../src/*.cs" Link="src\%(Filename)%(Extension)" />
+  <Compile Include="../Shared/*.cs" Link="Shared\%(Filename)%(Extension)" />
+  <EmbeddedResource Include="../src/Preferences.xaml;../src/English.json;../src/ReportEnglish.html;../src/View.xaml;../src/Report.html;../src/LICENSE.txt" />
+  <EmbeddedResource Include="../launcher/out/TunnelLabLauncher.exe" LogicalName="TunnelLabLauncher.exe" Condition="Exists('../launcher/out/TunnelLabLauncher.exe')" />
+ </ItemGroup>
+</Project>

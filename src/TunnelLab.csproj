@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <OutputType>WinExe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>3.1.0</Version>
+    <Product>RouteScope · STALZONE</Product>
+    <AssemblyName>TunnelLab</AssemblyName>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <ApplicationIcon Condition="Exists('lab.ico')">lab.ico</ApplicationIcon>
+    <DebugType>none</DebugType>
+    <NuGetAudit>false</NuGetAudit>
+    <EnableDefaultPageItems>false</EnableDefaultPageItems>
+    <NoWarn>$(NoWarn);MSB3277</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="View.xaml;Report.html;Preferences.xaml;English.json;ReportEnglish.html;LICENSE.txt" />
+    <EmbeddedResource Include="..\launcher\out\TunnelLabLauncher.exe" LogicalName="TunnelLabLauncher.exe" Condition="Exists('..\launcher\out\TunnelLabLauncher.exe')" />
+  </ItemGroup>
+</Project>
