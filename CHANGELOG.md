@@ -1,3 +1,8 @@
+# RouteScope v3.1.2
+
+- При наведении по ASCII-фону проходит волна без эффекта лупы.
+- Hovering over ASCII now creates a local ripple without magnification.
+
 # RouteScope v3.1.1
 
 - Широкие GIF заполняют шапку с плавным затемнением краёв. Небольшие остаются по центру.

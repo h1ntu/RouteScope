@@ -106,17 +106,35 @@ public sealed class AsciiField : FrameworkElement
     void Stamp(double x,double y,char ch,int light,int ceiling)
     {
         if(ch==' ')return;
-        double dx=x-mouse.X,dy=y-mouse.Y,k=1-(dx*dx+dy*dy)/13225;
+        // Crosswise waves shear neighbouring rows without pushing glyphs out of the centre.
+        double dx=x+Cell*.5-mouse.X,dy=y+HeightPx*.5-mouse.Y;
+        double k=1-dx*dx/(155*155)-dy*dy/(86*86);
         if(k>0){
-            double force=k*k;
-            x+=dx*force*.96;y+=dy*force*.96;
-            light+=(int)(force*ceiling);
+            double envelope=k*k;
+            double drift=Math.Sin(dy*.081-time*4.3);
+            double bend=Math.Sin(dx*.055+time*3.1);
+            x+=envelope*(15*drift+4*Math.Sin(dy*.156+time*2.7));
+            y+=envelope*7*bend;
+            light+=(int)(ceiling*envelope*(.15+.24*Math.Abs(drift)));
         }
         int left=(int)x,top=(int)y;
         if(left<0||top<0||left+Cell>w||top+HeightPx>h)return;
         var mask=letters[ch*4+((int)(x*4)&3)];
         light=Math.Min(246,light);
         int start=top*w+left;
+        // Fractional vertical movement is only needed inside the ripple.
+        if(k>0 && top+HeightPx<h){
+            int fraction=(int)((y-top)*256);
+            foreach(var ink in mask){
+                int i=start+ink.Y*w+ink.X;
+                int value=ink.Alpha*light;
+                int upper=8+((value*(256-fraction))>>16);
+                int lower=8+((value*fraction)>>16);
+                if(upper>pixels[i])pixels[i]=(byte)upper;
+                if(lower>pixels[i+w])pixels[i+w]=(byte)lower;
+            }
+            return;
+        }
         foreach(var ink in mask){
             int i=start+ink.Y*w+ink.X;
             int value=8+((ink.Alpha*light)>>8);
