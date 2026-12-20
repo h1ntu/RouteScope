@@ -33,11 +33,11 @@ class StagingTest(unittest.TestCase):
             ver = self.ver[kind]
             (self.nuget / pkg.lower() / ver).mkdir(parents=True)
             a = self.assets.setdefault(project, {"libraries": {}, "packageFolders": {str(self.nuget): {}},
-                "project": {"frameworks": {"net8.0-windows": {"downloadDependencies": []}}}})
-            if kind == "aot":
+                "project": {"frameworks": {"net10.0-windows": {"downloadDependencies": []}}}})
+            if kind == "compiler":
                 a["libraries"][f"{pkg}/{ver}"] = {"type": "package"}
             else:
-                a["project"]["frameworks"]["net8.0-windows"]["downloadDependencies"].append({"name": pkg, "version": f"[{ver}, {ver}]"})
+                a["project"]["frameworks"]["net10.0-windows"]["downloadDependencies"].append({"name": pkg, "version": f"[{ver}, {ver}]"})
         for project in self.assets:
             self.asset_file(project).parent.mkdir(parents=True)
             self.asset_file(project).write_text(json.dumps(self.assets[project]))
@@ -73,7 +73,7 @@ class StagingTest(unittest.TestCase):
         for name, h in hashed.items():
             self.assertEqual(h, hashlib.sha256((self.out / name).read_bytes()).hexdigest())
         origins = json.loads((self.out / "LICENSE-SOURCES.json").read_text())
-        self.assertEqual(len(origins), 9)
+        self.assertEqual(len(origins), len(release.WEB_NAMES) + len(release.PACK_FILES))
         self.assertEqual(origins["LICENSE-NativeAOT.txt"]["package"], release.PACKS["aot"][1])
 
     def test_web_text_is_pinned(self):
@@ -97,7 +97,7 @@ class StagingTest(unittest.TestCase):
 
     def test_reject_unreviewed_version(self):
         a = self.assets["TunnelLabLauncher"]
-        pkg = release.PACKS["aot"][1]
+        pkg = release.PACKS["compiler"][1]
         a["libraries"] = {f"{pkg}/99.0.99": {"type": "package"}}
         (self.nuget / pkg.lower() / "99.0.99").mkdir()
         self.asset_file("TunnelLabLauncher").write_text(json.dumps(a))

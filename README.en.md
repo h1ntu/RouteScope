@@ -4,10 +4,10 @@
 
 <h1 align="center">RouteScope</h1>
 <p align="center">STALZONE tunnel measurements and route selection for Steam and EXBO</p>
-<p align="center"><a href="README.md">Русский</a> · <b>English</b> · <a href="docs/CHANGELOG.md">v3.1.5</a></p>
-<p align="center"><b>Windows x64</b> · .NET 8 · WPF · <a href="LICENSE">MIT</a></p>
+<p align="center"><a href="README.md">Русский</a> · <b>English</b> · <a href="docs/CHANGELOG.md">v3.2.0</a></p>
+<p align="center"><b>Windows x64</b> · .NET 10 · WPF · <a href="LICENSE">MIT</a></p>
 
-[Windows builds](https://github.com/h1ntu/RouteScope/actions/workflows/windows.yml) · [Code signing policy](docs/CODE_SIGNING.md) · Version 3.1.5 is unsigned.
+[Windows builds](https://github.com/h1ntu/RouteScope/actions/workflows/windows.yml) · [Code signing policy](docs/CODE_SIGNING.md) · Version 3.2.0 is unsigned.
 
 RouteScope is an independent C# and WPF project. Its tunnel-selection idea comes from [STALZONE Tunnel Switcher](https://github.com/SilentBless/stalzone-tunnel-switcher) by **SilentBless**. The original application does not need to be installed.
 
@@ -17,11 +17,15 @@ RouteScope compares tunnel latency, jitter and failed probes. Select a row to in
 
 *The screenshot uses synthetic data. Your network and the time of day affect the ranking.*
 
-## First launch
+## Risks before using route selection
 
-**Before using a release:** v3.1.4 and v3.1.5 bundle .NET 8.0.34, which [Microsoft stopped supporting on November 10, 2026](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core). Installing a newer runtime on Windows does not update the runtime inside those self-contained files. Both ZIPs predate the expanded license package in `main`; see the [security policy](SECURITY.md) and [redistribution checklist](docs/RELEASE-LICENSES.md).
+**EXBO and anti-cheat.** We have not verified EXBO’s position on RouteScope or compatibility with Easy Anti-Cheat (EAC). We cannot rule out a blocked launch or account restrictions, including a ban. If you are unsure, use measurements alone and leave the launch component uninstalled.
 
-If you already have **RouteScope-v3.1.5-win-x64.zip**, extract it to a writable folder and open `TunnelLab.exe`. The source archive is for developers.
+**Other games and antivirus software.** Windows IFEO applies to every `start_protected_game.exe` on this computer, including other games. Even when the arguments are passed through unchanged, the helper participates in startup. Its interaction with other games’ anti-cheat systems has not been tested. Antivirus software may warn, block or quarantine it. Do not disable protection. Remove the component via **Route → Remove component** before deleting RouteScope.
+
+## Download
+
+[Download RouteScope 3.2.0 for Windows x64](https://github.com/h1ntu/RouteScope/releases/tag/v3.2.0). Extract the ZIP to a writable folder and run `TunnelLab.exe`. The app includes .NET 10.0.16. Retire versions 3.1.4 and 3.1.5. They contain an unsupported runtime and could apply a profile to an unrelated game. If an old component is installed, remove it before using the new version.
 
 Choose English or Russian and decide whether to animate the ASCII background. Use **⚙ Settings** next to History to change either preference later. With animation off the background stays still, including when the pointer moves. Animation also pauses when the window is minimized or inactive.
 
@@ -61,13 +65,13 @@ Keep private logs and configuration files out of public issues. Redact personal 
 
 ## Source and license
 
-The project uses .NET 8 on Windows x64. The desktop UI is in [src](src), shared models in [Shared](Shared), the separate launch component in [launcher](launcher) and checks in [tests](tests).
+The project uses .NET 10 on Windows x64. The desktop UI is in [src](src), shared models in [Shared](Shared), the separate launch component in [launcher](launcher) and checks in [tests](tests).
 
 ### Building from source
 
 GitHub Actions builds pushes to `main`, pull requests targeting it and `v*` tags. For a manual build, select **Actions → Windows build → Run workflow**. CI checks the notice set and checksums. Downloadable artifacts are off by default. Once the owner approves the distribution channel, enabled artifacts expire after 7 days. Releases are published separately.
 
-Use Windows x64, PowerShell 7, the .NET 8 SDK and Visual Studio C++ desktop build tools with a Windows SDK. The first build may need NuGet access to restore NativeAOT packages.
+Use Windows x64, PowerShell 7, the .NET 10 SDK (10.0.405) and Visual Studio C++ desktop build tools with a Windows SDK. The first build may need NuGet access to restore NativeAOT packages.
 
 Run `./build.ps1` from the repository root in PowerShell 7. The script builds the launch component first, runs the checks and bundles the same component with the app and .NET runtime. Each run uses its own `artifacts/<id>/` directory. The final output lists the path to `app/TunnelLab.exe` and the component SHA-256. To compare builds, record the source commit, exact SDK, NativeAOT, Windows SDK and C++ toolchain versions. The CI runner image is updated over time. A matching hash for two builds using the same tools is not proof that a public release came from this workflow.
 

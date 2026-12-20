@@ -12,12 +12,14 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKS = {
     "runtime": ("TunnelLab", "Microsoft.NETCore.App.Runtime.win-x64"),
     "desktop": ("TunnelLab", "Microsoft.WindowsDesktop.App.Runtime.win-x64"),
-    "aot": ("TunnelLabLauncher", "runtime.win-x64.Microsoft.DotNet.ILCompiler"),
+    "aot": ("TunnelLabLauncher", "Microsoft.NETCore.App.Runtime.NativeAOT.win-x64"),
+    "compiler": ("TunnelLabLauncher", "runtime.win-x64.Microsoft.DotNet.ILCompiler"),
 }
 PACK_FILES = {
     "LICENSE-Runtime.txt": ("runtime", "LICENSE.TXT"),
     "THIRD-PARTY-NOTICES.TXT": ("runtime", "THIRD-PARTY-NOTICES.TXT"),
     "LICENSE-Desktop.txt": ("desktop", "LICENSE"),
+    "NOTICE-ILCompiler.txt": ("compiler", "THIRD-PARTY-NOTICES.TXT"),
     "LICENSE-NativeAOT.txt": ("aot", "LICENSE.TXT"),
     "THIRD-PARTY-NOTICES-NativeAOT.txt": ("aot", "THIRD-PARTY-NOTICES.TXT"),
 }

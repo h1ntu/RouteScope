@@ -1,3 +1,9 @@
+# RouteScope v3.2.0
+
+- Переход на .NET 10.0.16. Выбор профиля ограничен настроенными папками. Добавлены предупреждения об античите и системной области действия IFEO.
+- Убран вывод результата повышенного процесса в файл. Программа использует код завершения. Удалены запасной путь установки и режим планирования.
+- Updated to .NET 10.0.16. Unmatched game folders retain their original arguments. Administrative operations return exit codes only. Removed the external component fallback and planning mode.
+
 # RouteScope v3.1.5
 
 - Компонент запуска собирается вместе с приложением из одной версии исходников. Добавлены скрипт сборки и проверка наличия компонента.

@@ -1,24 +1,26 @@
 {
   "versions": {
-    "runtime": "8.0.34",
-    "desktop": "8.0.34",
-    "aot": "8.0.34"
+    "runtime": "10.0.16",
+    "desktop": "10.0.16",
+    "aot": "10.0.16",
+    "compiler": "10.0.16"
   },
   "pack_files": {
     "LICENSE-Runtime.txt": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
     "LICENSE-Desktop.txt": "a89886665765362eb77e0f8e26602c924520041d1711b2eedc136434fe4d01ab",
     "LICENSE-NativeAOT.txt": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
-    "THIRD-PARTY-NOTICES-NativeAOT.txt": "b60b2912da28eaa6518593c9e2efb5334ee062d3c42e80d8fdfa806b3dc52977",
-    "THIRD-PARTY-NOTICES.TXT": "b60b2912da28eaa6518593c9e2efb5334ee062d3c42e80d8fdfa806b3dc52977"
+    "THIRD-PARTY-NOTICES-NativeAOT.txt": "30223b42688d7bd349b4dcf0008ee14b4f2364a6a7fc504ee2e4276f873c7e20",
+    "THIRD-PARTY-NOTICES.TXT": "30223b42688d7bd349b4dcf0008ee14b4f2364a6a7fc504ee2e4276f873c7e20",
+    "NOTICE-ILCompiler.txt": "30223b42688d7bd349b4dcf0008ee14b4f2364a6a7fc504ee2e4276f873c7e20"
   },
   "web": {
     "NOTICE-WPF.txt": {
-      "url": "https://raw.githubusercontent.com/dotnet/wpf/v8.0.34/THIRD-PARTY-NOTICES.TXT",
+      "url": "https://raw.githubusercontent.com/dotnet/wpf/v10.0.16/THIRD-PARTY-NOTICES.TXT",
       "sha256": "d23dba2fee20c6b59d8f7088ee9ed372459c952a319b7ca90f3eec370cc76eb9"
     },
     "NOTICE-WinForms.txt": {
-      "url": "https://raw.githubusercontent.com/dotnet/winforms/v8.0.34/THIRD-PARTY-NOTICES.TXT",
-      "sha256": "d68d386849444fab1012e84beb398aeca4aaa3d50e753e9f218242b3753aa28f"
+      "url": "https://raw.githubusercontent.com/dotnet/winforms/v10.0.16/THIRD-PARTY-NOTICES.TXT",
+      "sha256": "5a412b38efae0b162dc0893b319023f4cd14a8985a0f9f9ae01ac052b37a36eb"
     },
     "MICROSOFT-DOTNET-LIBRARY.htm": {
       "url": "https://dotnet.microsoft.com/en-us/dotnet_library_license.htm",

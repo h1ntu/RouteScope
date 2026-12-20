@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <OutputType>WinExe</OutputType>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -13,7 +13,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <StripSymbols>true</StripSymbols>
     <DebugType>none</DebugType>
-    <Version>3.1.5</Version>
+    <Version>3.2.0</Version>
     <Product>Tunnel Lab · launch component</Product>
     <ApplicationIcon Condition="Exists('..\src\lab.ico')">..\src\lab.ico</ApplicationIcon>
   </PropertyGroup>

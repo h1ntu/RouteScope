@@ -6,7 +6,13 @@ For a suspected security problem, open the repository’s [Security tab](https:/
 
 В случае проблемы безопасности откройте [Security](https://github.com/h1ntu/RouteScope/security). Если доступна кнопка **Report a vulnerability**, отправьте сообщение через неё. Иначе [попросите в issue](https://github.com/h1ntu/RouteScope/issues/new) дать закрытый канал связи, не описывая проблему публично. Для обычных ошибок подходит шаблон баг-репорта. Не публикуйте полные журналы, личные пути, IP-адреса, токены и данные учётных записей.
 
+## Anti-cheat and launch scope
+
+EXBO approval and EAC compatibility have not been verified. Account sanctions and antivirus alerts cannot be ruled out. The optional IFEO handler affects all applications named `start_protected_game.exe`, even when it passes arguments through unchanged. See [Risks](README.en.md#risks-before-using-route-selection) and [Риски](README.md#риски-при-выборе-маршрута).
+
 ## Version and build status
+
+- 3.2.0 includes .NET 10.0.16 and rejects the legacy elevated result-file option. Versions 3.1.4 and 3.1.5 were withdrawn because they can select a profile for an unrelated game. Remove the old component when upgrading.
 
 - Scope of reports: the current `main` branch and problems seen in published releases. Include the tag or commit and Windows version. Accepting a report is not a promise of backports.
 - The self-contained v3.1.4 and v3.1.5 releases include .NET 8.0.34. [Upstream support ended November 10, 2026](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core). A separate Windows runtime installation does not patch that embedded copy. The newer license staging in `main` does not change those release assets. See the [release checklist](docs/RELEASE-LICENSES.md).

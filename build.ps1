@@ -1,4 +1,4 @@
-# Windows x64, PowerShell 7, .NET 8 SDK and the NativeAOT C++ toolchain.
+# Windows x64, PowerShell 7, .NET 10 SDK and the NativeAOT C++ toolchain.
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {

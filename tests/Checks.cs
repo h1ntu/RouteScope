@@ -20,7 +20,8 @@ internal static class Checks
     {
         // Invalid shapes only: no system operation, elevation or file path is used.
         foreach(var a in new[]{Array.Empty<string>(),new[]{"--component-admin"},new[]{"--other","status"},
-            new[]{"--component-admin","unknown"},new[]{"--component-admin","status","extra"}})
+            new[]{"--component-admin","unknown"},new[]{"--component-admin","status","extra"},
+            new[]{"--component-admin","status","--result","unused.txt"}})
             Check(ComponentAdmin.Run(a)==2,"invalid admin arguments are rejected");
         foreach(int code in new[]{0,2,3,4,255})
         {
@@ -36,7 +37,7 @@ internal static class Checks
         try
         {
             var at=DateTimeOffset.UtcNow;
-            const string label="Серия <A> & B \"цитата\"";
+            const string label="Серия </script><b>текст</b> <A> & B \"цитата\"";
             var sample=new Sample(at,3,2,false,"");
             var run=new Run(at,"fixture",1,label,new[]{new Route(new Node("Demo","One","192.0.2.1:1"),new(){sample})});
             foreach(string language in new[]{"ru","en"})

@@ -12,7 +12,7 @@
 | SilentBless attribution | `LICENSE-SilentBless.txt` |
 | Microsoft.NETCore.App.Runtime.win-x64 | `LICENSE-Runtime.txt`, `THIRD-PARTY-NOTICES.TXT`; see the native exceptions below |
 | Microsoft.WindowsDesktop.App.Runtime.win-x64 | `LICENSE-Desktop.txt`, `NOTICE-WPF.txt`, `NOTICE-WinForms.txt`; see the native exceptions below |
-| NativeAOT code linked into the separate launch component | `LICENSE-NativeAOT.txt`, `THIRD-PARTY-NOTICES-NativeAOT.txt`, from the helper's own restored ILCompiler pack, not a claim that the compiler is distributed |
+| NativeAOT code linked into the separate launch component | `LICENSE-NativeAOT.txt`, `THIRD-PARTY-NOTICES-NativeAOT.txt`, from Microsoft.NETCore.App.Runtime.NativeAOT.win-x64. The build tool notice is included separately as `NOTICE-ILCompiler.txt` |
 | Windows single-file .NET runtime and specific WPF native files | `MICROSOFT-DOTNET-LIBRARY.htm` |
 | WPF's `D3DCompiler_47_cor3.dll` | `MICROSOFT-WINDOWS-SDK.md` |
 
