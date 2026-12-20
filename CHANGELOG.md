@@ -1,3 +1,8 @@
+# RouteScope v3.1.3
+
+- Символы следуют за движением мыши и постепенно возвращаются на место после остановки курсора.
+- ASCII glyphs follow the pointer and settle back into position after movement stops.
+
 # RouteScope v3.1.2
 
 - При наведении по ASCII-фону проходит волна без эффекта лупы.
