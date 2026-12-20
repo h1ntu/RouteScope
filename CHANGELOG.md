@@ -1,3 +1,8 @@
+# RouteScope v3.1.1
+
+- Широкие GIF заполняют шапку с плавным затемнением краёв. Небольшие остаются по центру.
+- Wide GIFs fill the header with fading edges. Smaller GIFs stay centered.
+
 # RouteScope v3.1.0
 
 - GIF в шапке заменяет ASCII по всему окну. Добавлены автопалитра, статичный кадр и возврат к ASCII.

@@ -26,9 +26,13 @@ public sealed class AsciiField : FrameworkElement
     }
     BitmapSource? displayed;
     static readonly LinearGradientBrush Fade=CreateFade();
-    static LinearGradientBrush CreateFade(){
+    static readonly LinearGradientBrush PanoramaFade=CreateFade(true);
+    static LinearGradientBrush CreateFade(bool panorama=false){
         var mask=new LinearGradientBrush{StartPoint=new Point(0,0),EndPoint=new Point(1,0)};
-        foreach(var (offset,alpha) in new (double,byte)[]{(0,0),(.05,50),(.14,215),(.21,255),(.79,255),(.9,200),(.97,28),(1,0)})
+        (double,byte)[] stops=panorama
+            ? [(0,0),(.09,12),(.23,49),(.29,78),(.36,172),(.43,239),(.49,255),(.72,255),(.80,234),(.88,158),(.96,26),(1,0)]
+            : [(0,0),(.05,50),(.14,215),(.21,255),(.79,255),(.9,200),(.97,28),(1,0)];
+        foreach(var (offset,alpha) in stops)
             mask.GradientStops.Add(new GradientStop(Color.FromArgb(alpha,0,0,0),offset));
         mask.Freeze();
         return mask;
@@ -125,6 +129,16 @@ public sealed class AsciiField : FrameworkElement
         if(Artwork.Current is Artwork art){
             var frame=displayed=art.Frame(motion?time:0);
             double fh=hero.ActualHeight+5;
+            // Compare physical pixels, not WPF units. Keep the compact layout for smaller GIFs.
+            if(art.SourceWidth>=Math.Round(ActualWidth*VisualTreeHelper.GetDpi(this).DpiScaleX)){
+                double panoramaHeight=ActualWidth*frame.PixelHeight/frame.PixelWidth;
+                dc.PushClip(new RectangleGeometry(new Rect(0,47,ActualWidth,fh)));
+                dc.PushOpacityMask(PanoramaFade);
+                dc.DrawImage(frame,new Rect(0,47+(fh-panoramaHeight)/2,ActualWidth,panoramaHeight));
+                dc.Pop();
+                dc.Pop();
+                return;
+            }
             double scale=Math.Min(ActualWidth*.61/frame.PixelWidth,fh/frame.PixelHeight);
             double fw=frame.PixelWidth*scale,displayHeight=frame.PixelHeight*scale;
             dc.PushOpacityMask(Fade);

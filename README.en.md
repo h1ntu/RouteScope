@@ -4,7 +4,7 @@
 
 <h1 align="center">RouteScope</h1>
 <p align="center">STALZONE tunnel measurements and route selection for Steam and EXBO</p>
-<p align="center"><a href="README.md">Русский</a> · <b>English</b> · <a href="CHANGELOG.md">v3.1.0</a></p>
+<p align="center"><a href="README.md">Русский</a> · <b>English</b> · <a href="CHANGELOG.md">v3.1.1</a></p>
 <p align="center"><b>Windows x64</b> · .NET 8 · WPF · <a href="LICENSE">MIT</a></p>
 
 RouteScope compares tunnel latency, jitter and failed probes. Select a row to inspect the response times, then check the game log to see which node the client actually used.
@@ -15,11 +15,13 @@ RouteScope compares tunnel latency, jitter and failed probes. Select a row to in
 
 ## First launch
 
-Extract **RouteScope-v3.1.0-win-x64.zip** to a writable folder and open `TunnelLab.exe`. The source archive is for developers.
+Extract **RouteScope-v3.1.1-win-x64.zip** to a writable folder and open `TunnelLab.exe`. The source archive is for developers.
 
 Choose English or Russian and decide whether to animate the ASCII background. Use **⚙ Settings** next to History to change either preference later. With animation off the background stays still, including when the pointer moves. Animation also pauses when the window is minimized or inactive.
 
 In Settings, choose **Choose GIF…** and save. This replaces all ASCII graphics and adapts the window palette to the GIF. Turning off animation holds the first frame. **Restore ASCII** returns to the default theme. The limits are 24 MB, 800 frames and 8 megapixels per frame. GIF copies remain in `%LOCALAPPDATA%\RouteScope` after reset.
+
+GIFs at least as wide as the window in physical pixels span the header with faded edges. The top and bottom may be cropped. Narrower GIFs stay centered.
 
 <img src="docs/images/welcome-en.png" width="400" alt="Language and animation settings">
 
