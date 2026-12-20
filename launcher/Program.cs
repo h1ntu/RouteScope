@@ -15,85 +15,11 @@ internal static class Program
     private static int Main(string[] args)
     {
         if(args.Length==0)return Fail("Компонент запуска открывается автоматически при старте игры.");
-        if(args[0]=="--plan")
-        {
-            // Diagnostic mode for tests: compute the launch variables without starting anything.
-            return Plan(args);
-        }
+        // Retired internal diagnostic: no configuration reads, file output or network.
+        if(args[0]=="--plan")return 2;
         if(!OwnsInstallation(out string error))return Fail(error);
         return Run(args);
     }
-
-    static int Plan(string[] args)
-    {
-        string? outPath=Environment.GetEnvironmentVariable("TUNNEL_LAB_PLAN_OUT");
-        try
-        {
-            var cfgPath=Environment.GetEnvironmentVariable("TUNNEL_LAB_CONFIG") ?? LauncherPaths.ConfigPath;
-            var config=LauncherConfigCodec.TryLoad(cfgPath) ?? new LauncherConfig();
-            string target=args.Length>1?args[1]:"";
-            string[] original=args.Skip(2).ToArray();
-            using var cts=new CancellationTokenSource(TimeSpan.FromSeconds(20));
-            var decision=RoutePlanner.Decide(config,target,original,cts.Token,null).GetAwaiter().GetResult();
-            var sb=new System.Text.StringBuilder();
-            sb.Append('{');
-            Append(sb,"platform",Json.Str(decision.Platform));
-            Append(sb,"mode",Json.Str(decision.Mode));
-            Append(sb,"source",Json.Str(decision.Source));
-            Append(sb,"node",decision.Node==null?"null":Json.Str(decision.Node.Name));
-            Append(sb,"address",decision.Node==null?"null":Json.Str(decision.Node.Address));
-            Append(sb,"note",Json.Str(decision.Note));
-            sb.Append("\"args\":[");
-            for(int i=0;i<decision.FinalArgs.Length;i++)
-            {
-                if(i>0)sb.Append(',');
-                sb.Append(Json.Str(decision.FinalArgs[i]));
-            }
-            sb.Append("]}");
-            string output=sb.ToString();
-            if(outPath!=null)File.WriteAllText(outPath,output); else Console.WriteLine(output);
-            return 0;
-        }
-        catch(Exception e)
-        {
-            if(outPath!=null)
-            {
-                try{File.WriteAllText(outPath,"{\"error\":"+Json.Str(e.Message+" | "+e.GetType().Name)+"}");}
-                catch(IOException){}
-            }
-            return 7;
-        }
-    }
-
-    static class Json
-    {
-        public static string Str(string? value)
-        {
-            if(value==null)return "null";
-            var sb=new System.Text.StringBuilder(value.Length+2);
-            sb.Append('"');
-            foreach(char c in value)
-            {
-                switch(c)
-                {
-                    case '"':sb.Append("\\\"");break;
-                    case '\\':sb.Append("\\\\");break;
-                    case '\n':sb.Append("\\n");break;
-                    case '\r':sb.Append("\\r");break;
-                    case '\t':sb.Append("\\t");break;
-                    default:
-                        if(c<0x20)sb.Append("\\u").Append(((int)c).ToString("x4"));
-                        else sb.Append(c);
-                        break;
-                }
-            }
-            sb.Append('"');
-            return sb.ToString();
-        }
-    }
-
-    static void Append(System.Text.StringBuilder sb,string key,string jsonValue)
-        =>sb.Append('"').Append(key).Append("\":").Append(jsonValue).Append(',');
 
     static bool OwnsInstallation(out string error)
     {
