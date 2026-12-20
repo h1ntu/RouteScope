@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <RouteScopeHelper Condition="'$(RouteScopeHelper)' == ''">$(MSBuildThisFileDirectory)launcher\out\TunnelLabLauncher.exe</RouteScopeHelper>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(RouteScopeHelper)" LogicalName="TunnelLabLauncher.exe" />
+  </ItemGroup>
+  <Target Name="CheckRouteScopeBuild" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Error Condition="!Exists('$(RouteScopeHelper)')" Text="Missing launch component. Run ./build.ps1 from the repository root first." />
+  </Target>
+</Project>

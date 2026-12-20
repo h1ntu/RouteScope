@@ -14,11 +14,13 @@
     <StripSymbols>true</StripSymbols>
     <DebugType>none</DebugType>
     <NuGetAudit>false</NuGetAudit>
-    <Version>3.0.0</Version>
+    <Version>3.1.5</Version>
     <Product>Tunnel Lab · launch component</Product>
     <ApplicationIcon Condition="Exists('..\src\lab.ico')">..\src\lab.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Identical inputs should not change the component hash just because the clock advanced. -->
+    <LinkerArg Include="/Brepro" />
     <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

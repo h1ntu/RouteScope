@@ -302,7 +302,8 @@ internal static class Checks
             Check(((ListBox)win.FindName("Table")).Items.Count>0,"history loaded into table");
             Click("RouteButton");
             Check(((Grid)win.FindName("Sheet")).Visibility==Visibility.Visible,"route sheet opens from main window");
-            Check(Text("ComponentStatus").Contains("не установлен")||Text("ComponentStatus").Contains("установлен"),"component status shown");
+            var status=ComponentInstaller.Status(null,null,HelperSource.TryReadEmbedded());
+            Check(Text("ComponentStatus")==Preferences.TranslateStatus(status.Text),"component status matches current version check");
             Check(Text("RouteChosen").Contains("MSK1")||Text("RouteChosen").Contains("MSK2"),"pending node seeded from selection: "+Text("RouteChosen"));
             Click("Exbo");
             Check(((Button)win.FindName("Exbo")).Foreground==Dashboard.Mint,"platform switch highlights EXBO");
@@ -313,7 +314,7 @@ internal static class Checks
             Click("ExcludeSecond");
             Check(((Button)win.FindName("ExcludeSecond")).Content.ToString()!.StartsWith("✓"),"auto exclusion toggle updates");
             // Save + apply with injected admin runner (no real UAC, no real IFEO).
-            bool componentInstalled=ComponentInstaller.Status(null,null,HelperSource.TryReadEmbedded()).Installed;
+            bool componentInstalled=status.Installed;
             Click("ModeManual");
             Click("ApplyRoute");
             Check(componentInstalled?calls=="":calls=="install;","Apply requests admin install only when component is missing: "+calls);
@@ -325,7 +326,8 @@ internal static class Checks
             Check(Text("SheetMessage").Contains("Готово"),"Apply success message shown: "+Text("SheetMessage"));
             calls="";
             Click("ApplyRoute");
-            Check(calls=="","Apply does not reinstall when component is already installed");
+            // The injected runner does not change the installed version on disk.
+            Check(calls==(componentInstalled?"":"install;"),"repeat apply respects unchanged component status");
             ui.Preview(shot+".sheet.png",1240,800);
             Click("SheetClose");
             Check(((Grid)win.FindName("Sheet")).Visibility==Visibility.Collapsed&&((Grid)win.FindName("MainGrid")).IsEnabled,"route sheet closes");

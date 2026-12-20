@@ -1,3 +1,12 @@
+# RouteScope v3.1.5
+
+- Компонент запуска собирается вместе с приложением из одной версии исходников. Добавлены скрипт сборки и проверка наличия компонента.
+- Время сборки больше не меняет контрольную сумму компонента при одинаковых исходниках и инструментах.
+- Обновлены проверки интерфейса для случая, когда установленная версия компонента отличается от встроенной.
+- The build script compiles the component and app from the same source revision and checks that the component is present.
+- Building at different times with identical inputs and tools no longer changes the component hash.
+- UI tests now account for a previously installed component of a different version.
+
 # RouteScope v3.1.4
 
 - Эффект замены символов в заголовках и подписях при движении мыши в режиме ASCII.

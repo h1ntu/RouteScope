@@ -4,7 +4,7 @@
 
 <h1 align="center">RouteScope</h1>
 <p align="center">STALZONE tunnel measurements and route selection for Steam and EXBO</p>
-<p align="center"><a href="README.md">Русский</a> · <b>English</b> · <a href="CHANGELOG.md">v3.1.4</a></p>
+<p align="center"><a href="README.md">Русский</a> · <b>English</b> · <a href="CHANGELOG.md">v3.1.5</a></p>
 <p align="center"><b>Windows x64</b> · .NET 8 · WPF · <a href="LICENSE">MIT</a></p>
 
 RouteScope is an independently maintained fork of [STALZONE Tunnel Switcher](https://github.com/SilentBless/stalzone-tunnel-switcher) by **SilentBless**. It runs without installing the original application.
@@ -17,7 +17,7 @@ RouteScope compares tunnel latency, jitter and failed probes. Select a row to in
 
 ## First launch
 
-Extract **RouteScope-v3.1.4-win-x64.zip** to a writable folder and open `TunnelLab.exe`. The source archive is for developers.
+Extract **RouteScope-v3.1.5-win-x64.zip** to a writable folder and open `TunnelLab.exe`. The source archive is for developers.
 
 Choose English or Russian and decide whether to animate the ASCII background. Use **⚙ Settings** next to History to change either preference later. With animation off the background stays still, including when the pointer moves. Animation also pauses when the window is minimized or inactive.
 
@@ -56,5 +56,13 @@ Keep private logs and configuration files out of public issues. Redact personal 
 ## Source and license
 
 The project uses .NET 8 on Windows x64. The desktop UI is in [src](src), shared models in [Shared](Shared), the separate launch component in [launcher](launcher) and checks in [tests](tests).
+
+### Building from source
+
+Use Windows x64, PowerShell 7, the .NET 8 SDK and Visual Studio C++ desktop build tools with a Windows SDK. The first build may need NuGet access to restore NativeAOT packages.
+
+Run `./build.ps1` from the repository root in PowerShell 7. The script builds the launch component first, runs the checks and bundles the same component with the app and .NET runtime. Each run uses its own `artifacts/<id>/` directory. The final output lists the path to `app/TunnelLab.exe` and the component SHA-256. For reproducible builds, use the same SDK, NativeAOT and C++ toolchain versions.
+
+Building does not install the component in Windows. After an upgrade, the app may report that the installed component differs from the bundled version. This affects route selection. Measurements work without the component.
 
 RouteScope is an independent community project. It is not affiliated with EXBO or Valve. See the [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).

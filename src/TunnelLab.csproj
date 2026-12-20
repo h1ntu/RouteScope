@@ -5,7 +5,7 @@
     <OutputType>WinExe</OutputType>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>3.1.4</Version>
+    <Version>3.1.5</Version>
     <Product>RouteScope · STALZONE</Product>
     <AssemblyName>TunnelLab</AssemblyName>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -21,6 +21,6 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="View.xaml;Report.html;Preferences.xaml;English.json;ReportEnglish.html;LICENSE.txt" />
-    <EmbeddedResource Include="..\launcher\out\TunnelLabLauncher.exe" LogicalName="TunnelLabLauncher.exe" Condition="Exists('..\launcher\out\TunnelLabLauncher.exe')" />
   </ItemGroup>
+ <Import Project="../ComponentBuild.targets" />
 </Project>
