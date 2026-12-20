@@ -20,7 +20,7 @@ public sealed class AsciiField : FrameworkElement
     readonly Action sync;
     public void SetMotion(bool enabled){
         motion=enabled;
-        mouse=new Point(-999,-999);
+        ClearTrail();
         sync();
         InvalidateVisual();
     }
@@ -41,7 +41,30 @@ public sealed class AsciiField : FrameworkElement
     WriteableBitmap? surface;
     byte[] pixels=[];
     int w,h;
-    Point mouse=new(-999,-999);
+    // A coarse displacement field retains the path after the pointer has moved on.
+    const int Pitch=12;
+    Vector[] trail=[];
+    int stride;
+    Point? pointer;
+    double lastTouch=double.NegativeInfinity,updated;
+    void ClearTrail(){
+        pointer=null;
+        lastTouch=double.NegativeInfinity;
+        Array.Clear(trail);
+    }
+    void Relax(){
+        if(time==updated)return;
+        double elapsed=time-updated;
+        updated=time;
+        if(double.IsNegativeInfinity(lastTouch))return;
+        if(time-lastTouch>=1.2){
+            Array.Clear(trail);
+            lastTouch=double.NegativeInfinity;
+            return;
+        }
+        double decay=Math.Exp(-4.3*elapsed);
+        for(int i=0;i<trail.Length;i++)trail[i]*=decay;
+    }
     double time;
     readonly FrameworkElement hero;
 
@@ -73,7 +96,7 @@ public sealed class AsciiField : FrameworkElement
             }
         }
         owner.PreviewMouseMove+=(_,e)=>Move(e.GetPosition(this));
-        owner.MouseLeave+=(_,_)=>Move(new Point(-999,-999));
+        owner.MouseLeave+=(_,_)=>pointer=null;
         void Sync(){
             bool enable=motion && owner.IsActive && owner.IsVisible && owner.WindowState!=WindowState.Minimized && SystemParameters.ClientAreaAnimation;
             if(enable==active)return;
@@ -85,7 +108,7 @@ public sealed class AsciiField : FrameworkElement
         sync=Sync;
         owner.Loaded+=(_,_)=>Sync();
         owner.Activated+=(_,_)=>Sync();
-        owner.Deactivated+=(_,_)=>{Move(new Point(-999,-999));Sync();};
+        owner.Deactivated+=(_,_)=>{ClearTrail();Sync();InvalidateVisual();};
         owner.StateChanged+=(_,_)=>Sync();
         owner.IsVisibleChanged+=(_,_)=>Sync();
         owner.Closed+=(_,_)=>{active=false;CompositionTarget.Rendering-=Frame;};
@@ -99,31 +122,60 @@ public sealed class AsciiField : FrameworkElement
         InvalidateVisual();
     }
     void Move(Point p){
-        if(!motion||Artwork.Current!=null)return;
-        mouse=p;
+        if(!motion||Artwork.Current!=null||trail.Length==0||!SystemParameters.ClientAreaAnimation)return;
+        Point next=new(p.X*w/ActualWidth,p.Y*h/ActualHeight);
+        var from=pointer;
+        pointer=next;
+        if(from is not Point start)return;
+        Vector delta=next-start;
+        double length=delta.Length;
+        if(length<.01)return;
+        Relax();
+        lastTouch=time;
+        // Deposit along the entire stroke, including fast moves between frames.
+        int count=(int)Math.Ceiling(length/Pitch);
+        Vector step=delta/count;
+        for(int n=0;n<count;n++){
+            Point center=start+step*(n+.5);
+            int cx=(int)(center.X/Pitch),cy=(int)(center.Y/Pitch);
+            for(int j=Math.Max(0,cy-6);j<=Math.Min(trail.Length/stride-1,cy+6);j++)
+            for(int i=Math.Max(0,cx-7);i<=Math.Min(stride-1,cx+7);i++){
+                double dx=(i*Pitch-center.X)/84,dy=(j*Pitch-center.Y)/72;
+                double weight=1-dx*dx-dy*dy;
+                if(weight<=0)continue;
+                double impulse=weight*weight*length/count/48;
+                ref Vector v=ref trail[j*stride+i];
+                v=v*(1-impulse)+step*(impulse*count/length);
+            }
+        }
         if(!active)InvalidateVisual();
     }
     void Stamp(double x,double y,char ch,int light,int ceiling)
     {
         if(ch==' ')return;
-        // Crosswise waves shear neighbouring rows without pushing glyphs out of the centre.
-        double dx=x+Cell*.5-mouse.X,dy=y+HeightPx*.5-mouse.Y;
-        double k=1-dx*dx/(155*155)-dy*dy/(86*86);
-        if(k>0){
-            double envelope=k*k;
-            double drift=Math.Sin(dy*.081-time*4.3);
-            double bend=Math.Sin(dx*.055+time*3.1);
-            x+=envelope*(15*drift+4*Math.Sin(dy*.156+time*2.7));
-            y+=envelope*7*bend;
-            light+=(int)(ceiling*envelope*(.15+.24*Math.Abs(drift)));
+        bool displaced=false;
+        if(!double.IsNegativeInfinity(lastTouch) && x>=0 && y>=0 && x<w && y<h){
+            double gx=x/Pitch,gy=y/Pitch;
+            int ix=(int)gx,iy=(int)gy,index=ix+iy*stride;
+            double u=gx-ix,v=gy-iy;
+            Vector flow=(trail[index]*(1-u)+trail[index+1]*u)*(1-v)
+                       +(trail[index+stride]*(1-u)+trail[index+stride+1]*u)*v;
+            if(flow.LengthSquared>.00001){
+                displaced=true;
+                double strength=flow.Length;
+                // Vary the drag across rows and columns to break the rigid grid.
+                x+=flow.X*(21+11*Math.Sin(y*.127))+flow.Y*10*Math.Cos(y*.091);
+                y+=flow.Y*(16+7*Math.Sin(x*.087))+flow.X*7*Math.Sin(x*.068);
+                light+=(int)(ceiling*strength*.62);
+            }
         }
         int left=(int)x,top=(int)y;
         if(left<0||top<0||left+Cell>w||top+HeightPx>h)return;
         var mask=letters[ch*4+((int)(x*4)&3)];
         light=Math.Min(246,light);
         int start=top*w+left;
-        // Fractional vertical movement is only needed inside the ripple.
-        if(k>0 && top+HeightPx<h){
+        // Fractional vertical movement is only needed inside the trail.
+        if(displaced && top+HeightPx<h){
             int fraction=(int)((y-top)*256);
             foreach(var ink in mask){
                 int i=start+ink.Y*w+ink.X;
@@ -167,11 +219,13 @@ public sealed class AsciiField : FrameworkElement
         int width=(int)Math.Min(2560,ActualWidth),height=(int)Math.Min(1600,ActualHeight);
         if(surface==null||width!=w||height!=h){
             w=width;h=height;pixels=new byte[w*h];
+            stride=w/Pitch+2;
+            trail=new Vector[stride*(h/Pitch+2)];
+            ClearTrail();
             surface=new WriteableBitmap(w,h,96,96,PixelFormats.Gray8,null);
         }
         Array.Fill(pixels,(byte)8);
-        Point saved=mouse;
-        mouse=new Point(saved.X*w/ActualWidth,saved.Y*h/ActualHeight);
+        Relax();
         double top=44*h/ActualHeight,hh=Math.Max(86,hero.ActualHeight+21)*h/ActualHeight;
         for(int j=0,y=0;y<h;j++,y+=15){
             double drift=time*(17+(j*37)%49);
@@ -214,7 +268,6 @@ public sealed class AsciiField : FrameworkElement
                 Stamp(x,y,j%7==0?'+':'.',b,135);
             }
         }
-        mouse=saved;
         surface.WritePixels(new Int32Rect(0,0,w,h),pixels,w,0);
         dc.DrawImage(surface,new Rect(RenderSize));
 
