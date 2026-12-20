@@ -40,6 +40,12 @@ public static class QuickProbe
     public const int DefaultCount=10;
     public const double TimeoutMs=1000;
 
+    // The stopwatch measures the UDP exchange with the tunnel. As in Sample.Total,
+    // we treat reported as a separate tunnel-to-backend RTT in ms and add it once.
+    // This estimates route cost, not elapsed probe time. Only clientMs affects the timeout.
+    internal static ProbeReply FromMeasurement(double clientMs,int reported,bool limit,DateTimeOffset at)
+        => new(Math.Round(clientMs,3)+reported,reported,limit,at);
+
     public static async Task<ProbeReply?> One(Node node,TimeSpan timeout,CancellationToken cancel)
     {
         if(!IPEndPoint.TryParse(node.Address,out var ep))return null;
@@ -64,7 +70,7 @@ public static class QuickProbe
                 if(ms>TimeoutMs)return null;
                 if(!ProbeCodec.Decode(buffer.AsSpan(0,n),id,out int reported,out bool limit))continue;
                 if(reported<0)return null;
-                return new ProbeReply(Math.Round(ms,3)+reported,reported,limit,at);
+                return FromMeasurement(ms,reported,limit,at);
             }
         }
         catch(OperationCanceledException){return null;}

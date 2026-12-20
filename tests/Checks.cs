@@ -281,6 +281,12 @@ internal static class Checks
         var stable=new ProbeStat(10,10,25,26,27,0){Jitter=1};
         Check(QuickProbe.DefaultCount==10 && AutoRoute.Score(stable)<AutoRoute.Score(new ProbeStat(10,10,16,24,44,0){Jitter=6}),"stable node beats faster noisy node");
         Check(double.IsInfinity(AutoRoute.Score(stable with {LastLimited=true})) && double.IsInfinity(AutoRoute.Score(stable with {Good=8,FailRate=.2})),"reject limit and repeated failures");
+        var measured=QuickProbe.FromMeasurement(17.2504,5,false,DateTimeOffset.UnixEpoch);
+        Check(measured.TotalMs==22.25 && measured.ServerMs==5 &&
+            measured.TotalMs==new Sample(measured.At,17.25,5,false,"").Total,
+            "17.2504 ms rounds to 17.250 ms, plus 5 ms backend exactly once equals 22.25 ms");
+        Check(QuickProbe.FromMeasurement(17.25,0,false,measured.At).TotalMs==17.25,
+            "zero backend delay preserves the measured RTT");
         Check((await QuickProbe.One(slowNode,TimeSpan.FromSeconds(1),cancel.Token)) is {} reply && reply.TotalMs>=reply.ServerMs,"quick RTT includes backend delay");
         var stat=await QuickProbe.Measure(fastNode,5,cancel.Token);
         Check(stat.Good==5&&stat.P90!=null&&stat.Median!=null&&stat.FailRate==0,"quick probe measures all replies");
