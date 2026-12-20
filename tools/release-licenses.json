@@ -1,0 +1,32 @@
+{
+  "versions": {
+    "runtime": "8.0.34",
+    "desktop": "8.0.34",
+    "aot": "8.0.34"
+  },
+  "pack_files": {
+    "LICENSE-Runtime.txt": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
+    "LICENSE-Desktop.txt": "a89886665765362eb77e0f8e26602c924520041d1711b2eedc136434fe4d01ab",
+    "LICENSE-NativeAOT.txt": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
+    "THIRD-PARTY-NOTICES-NativeAOT.txt": "b60b2912da28eaa6518593c9e2efb5334ee062d3c42e80d8fdfa806b3dc52977",
+    "THIRD-PARTY-NOTICES.TXT": "b60b2912da28eaa6518593c9e2efb5334ee062d3c42e80d8fdfa806b3dc52977"
+  },
+  "web": {
+    "NOTICE-WPF.txt": {
+      "url": "https://raw.githubusercontent.com/dotnet/wpf/v8.0.34/THIRD-PARTY-NOTICES.TXT",
+      "sha256": "d23dba2fee20c6b59d8f7088ee9ed372459c952a319b7ca90f3eec370cc76eb9"
+    },
+    "NOTICE-WinForms.txt": {
+      "url": "https://raw.githubusercontent.com/dotnet/winforms/v8.0.34/THIRD-PARTY-NOTICES.TXT",
+      "sha256": "d68d386849444fab1012e84beb398aeca4aaa3d50e753e9f218242b3753aa28f"
+    },
+    "MICROSOFT-DOTNET-LIBRARY.htm": {
+      "url": "https://dotnet.microsoft.com/en-us/dotnet_library_license.htm",
+      "sha256": "0f69be2c8ac44c3980047664c3347ff22cba5842dc9d8b0a88a4f0914645a780"
+    },
+    "MICROSOFT-WINDOWS-SDK.md": {
+      "url": "https://learn.microsoft.com/en-us/legal/windows-sdk/license?accept=text/markdown",
+      "sha256": "56972d9416b11e4f4b4476f6e0564c01116a5daaddee9b635e7732f32dd0cf54"
+    }
+  }
+}

@@ -61,7 +61,7 @@ The project uses .NET 8 on Windows x64. The desktop UI is in [src](src), shared 
 
 ### Building from source
 
-GitHub Actions builds pushes to `main`, pull requests targeting it and `v*` tags. For a manual build, select **Actions → Windows build → Run workflow**. Test ZIPs include `SHA256SUMS.txt` and expire after 7 days. Releases are published separately.
+GitHub Actions builds pushes to `main`, pull requests targeting it and `v*` tags. For a manual build, select **Actions → Windows build → Run workflow**. CI checks the notice set and checksums. Downloadable artifacts are off by default. Once the owner approves the distribution channel, enabled artifacts expire after 7 days. Releases are published separately.
 
 Use Windows x64, PowerShell 7, the .NET 8 SDK and Visual Studio C++ desktop build tools with a Windows SDK. The first build may need NuGet access to restore NativeAOT packages.
 
@@ -69,4 +69,4 @@ Run `./build.ps1` from the repository root in PowerShell 7. The script builds th
 
 Building does not install the component in Windows. After an upgrade, the app may report that the installed component differs from the bundled version. This affects route selection. Measurements work without the component.
 
-RouteScope is an independent community project. It is not affiliated with EXBO or Valve. See the [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+RouteScope is an independent community project. It is not affiliated with EXBO or Valve. The [MIT license](LICENSE) covers RouteScope’s own work, not the entire Windows EXE. Some bundled .NET/Windows Desktop binaries are subject to separate Microsoft terms. See the [component and license map](THIRD_PARTY_NOTICES.md). Before redistributing a binary, address the applicable end-user agreement requirements; packaging notices alone does not obtain consent. See the [maintainer release checklist (Russian)](docs/RELEASE-LICENSES.md).
