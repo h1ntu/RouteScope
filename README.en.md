@@ -1,0 +1,56 @@
+<p align="center">
+  <img src="RouteScope.svg" width="88" height="88" alt="">
+</p>
+
+<h1 align="center">RouteScope</h1>
+<p align="center">STALZONE tunnel measurements and route selection for Steam and EXBO</p>
+<p align="center"><a href="README.md">Русский</a> · <b>English</b> · <a href="CHANGELOG.md">v3.1.0</a></p>
+<p align="center"><b>Windows x64</b> · .NET 8 · WPF · <a href="LICENSE">MIT</a></p>
+
+RouteScope compares tunnel latency, jitter and failed probes. Select a row to inspect the response times, then check the game log to see which node the client actually used.
+
+![Example node ranking and latency chart](docs/images/dashboard-en.png)
+
+*The screenshot uses synthetic data. Your network and the time of day affect the ranking.*
+
+## First launch
+
+Extract **RouteScope-v3.1.0-win-x64.zip** to a writable folder and open `TunnelLab.exe`. The source archive is for developers.
+
+Choose English or Russian and decide whether to animate the ASCII background. Use **⚙ Settings** next to History to change either preference later. With animation off the background stays still, including when the pointer moves. Animation also pauses when the window is minimized or inactive.
+
+In Settings, choose **Choose GIF…** and save. This replaces all ASCII graphics and adapts the window palette to the GIF. Turning off animation holds the first frame. **Restore ASCII** returns to the default theme. The limits are 24 MB, 800 frames and 8 megapixels per frame. GIF copies remain in `%LOCALAPPDATA%\RouteScope` after reset.
+
+<img src="docs/images/welcome-en.png" width="400" alt="Language and animation settings">
+
+## Compare nodes
+
+1. Select the entire catalog or one group. Start with 60 probes per node.
+2. Add an optional label, then select **Start test**. Measurements do not require administrator privileges.
+3. Compare median latency, P95 and failures. When medians are close, a lower P95 indicates fewer large delays. Longer samples give more useful P99 estimates.
+4. Open **History** to recall a run. The HTML report lets you compare two runs. **CSV** opens the results folder.
+
+The score combines latency, jitter and penalties for failures and limits. Lower scores are better. Failed probes do not directly measure game packet loss or hit registration.
+
+## Routes
+
+Steam and EXBO have separate profiles. Manual mode uses one node. Automatic mode checks candidates from a previous test. Off leaves selection to the game.
+
+> [!IMPORTANT]
+> The optional launch component changes a Windows IFEO system setting and requires administrator approval. The setting persists after the window closes. Another launch handler may cause a conflict. Before deleting the app, use **Route → Remove component**. Turning a profile off does not uninstall the component.
+
+**Check connection** reads the game log. A matching address confirms the endpoint for that connection, but cannot establish why it was chosen.
+
+## Local data
+
+- `Замеры/` next to the executable stores results, labels, reports and tables. English exports use `Report.html`, `Probes.csv` and `Ranking.csv`. Russian exports use separate filenames.
+- `%LOCALAPPDATA%\RouteScope\ui.json` stores display preferences.
+- `%APPDATA%\TunnelLab` stores local routing profiles and launch history.
+
+Keep private logs and configuration files out of public issues. Redact personal paths, account names and addresses from screenshots.
+
+## Source and license
+
+The project uses .NET 8 on Windows x64. The desktop UI is in [src](src), shared models in [Shared](Shared), the separate launch component in [launcher](launcher) and checks in [tests](tests).
+
+RouteScope is an independent community project. It is not affiliated with EXBO or Valve. See the [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
