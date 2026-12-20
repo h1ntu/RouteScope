@@ -19,7 +19,9 @@ RouteScope compares tunnel latency, jitter and failed probes. Select a row to in
 
 ## First launch
 
-Extract **RouteScope-v3.1.5-win-x64.zip** to a writable folder and open `TunnelLab.exe`. The source archive is for developers.
+**Before using a release:** v3.1.4 and v3.1.5 bundle .NET 8.0.34, which [Microsoft stopped supporting on November 10, 2026](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core). Installing a newer runtime on Windows does not update the runtime inside those self-contained files. Both ZIPs predate the expanded license package in `main`; see the [security policy](SECURITY.md) and [redistribution checklist](docs/RELEASE-LICENSES.md).
+
+If you already have **RouteScope-v3.1.5-win-x64.zip**, extract it to a writable folder and open `TunnelLab.exe`. The source archive is for developers.
 
 Choose English or Russian and decide whether to animate the ASCII background. Use **⚙ Settings** next to History to change either preference later. With animation off the background stays still, including when the pointer moves. Animation also pauses when the window is minimized or inactive.
 
@@ -65,7 +67,7 @@ GitHub Actions builds pushes to `main`, pull requests targeting it and `v*` tags
 
 Use Windows x64, PowerShell 7, the .NET 8 SDK and Visual Studio C++ desktop build tools with a Windows SDK. The first build may need NuGet access to restore NativeAOT packages.
 
-Run `./build.ps1` from the repository root in PowerShell 7. The script builds the launch component first, runs the checks and bundles the same component with the app and .NET runtime. Each run uses its own `artifacts/<id>/` directory. The final output lists the path to `app/TunnelLab.exe` and the component SHA-256. For reproducible builds, use the same SDK, NativeAOT and C++ toolchain versions.
+Run `./build.ps1` from the repository root in PowerShell 7. The script builds the launch component first, runs the checks and bundles the same component with the app and .NET runtime. Each run uses its own `artifacts/<id>/` directory. The final output lists the path to `app/TunnelLab.exe` and the component SHA-256. To compare builds, record the source commit, exact SDK, NativeAOT, Windows SDK and C++ toolchain versions. The CI runner image is updated over time. A matching hash for two builds using the same tools is not proof that a public release came from this workflow.
 
 Building does not install the component in Windows. After an upgrade, the app may report that the installed component differs from the bundled version. This affects route selection. Measurements work without the component.
 
