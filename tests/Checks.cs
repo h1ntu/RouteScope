@@ -93,6 +93,10 @@ internal static class Checks
     {
         var sample=Encoding.UTF8.GetBytes("{\"mode\":\"roxy\",\"pools\":[{\"name\":\"MSK1\",\"tunnels\":[{\"name\":\"MSK1-2\",\"address\":\"85.119.149.8:29450\"}]}]}");
         var parsed=Catalog.Parse(sample);
+        var weighted=Encoding.UTF8.GetBytes("""{"clientToTunnelRttWeight":2.5,"""+Encoding.UTF8.GetString(sample)[1..]);
+        Check(Catalog.Parse(weighted).SequenceEqual(parsed) &&
+            QuickProbe.FromMeasurement(17.25,5,false,DateTimeOffset.UnixEpoch).TotalMs==22.25,
+            "non-unit catalog weight leaves fixed 1:1 estimate unchanged");
         Check(parsed.Length==1&&parsed[0].Address=="85.119.149.8:29450","catalog parses public tunnel");
         try{Catalog.Parse(Encoding.UTF8.GetBytes("{\"mode\":\"roxy\",\"pools\":[{\"name\":\"Test\",\"tunnels\":[{\"name\":\"T1\",\"address\":\"127.0.0.1:29450\"}]}]}"));throw new Exception("loopback accepted");}
         catch(InvalidDataException){Check(true,"catalog rejects loopback");}
@@ -337,6 +341,25 @@ internal static class Checks
             RoutePlanner.CatalogFetch=ct=>Task.FromResult(new[]{new Node("MSK2","MSK2-1","1.1.1.1:29450"),new Node("MSK1","MSK1-2","85.119.149.8:29450"),new Node("MSK2X","MSK2-ROXY1","1.1.1.2:29450")});
             var live=await RoutePlanner.Decide(empty,exe,new[]{"--graphics-api"},CancellationToken.None);
             Check(live.Source=="auto-live"&&live.Node?.Name=="MSK1-2"&&seenGroups=="MSK1","auto live catalog respects excluded groups");
+
+            // Trigger cancellation directly instead of sleeping 25 seconds.
+            var unchangedArgs=new[]{"--graphics-api","dx12"};
+            using var probeDeadline=new CancellationTokenSource();
+            RoutePlanner.LiveProbe=(nodes,count,budget,ct)=>{
+                probeDeadline.Cancel();
+                return AutoRoute.Pick(nodes,count,budget,ct);
+            };
+            var interrupted=await RoutePlanner.Decide(empty,exe,unchangedArgs,probeDeadline.Token);
+            Check(interrupted.Source=="off" && interrupted.Node==null && ReferenceEquals(interrupted.FinalArgs,unchangedArgs),
+                "auto deadline during live probe preserves original launch arguments");
+            using var fetchDeadline=new CancellationTokenSource();
+            RoutePlanner.CatalogFetch=ct=>{
+                fetchDeadline.Cancel();
+                return Task.FromCanceled<Node[]>(ct);
+            };
+            var interruptedFetch=await RoutePlanner.Decide(empty,exe,unchangedArgs,fetchDeadline.Token);
+            Check(interruptedFetch.Source=="off" && interruptedFetch.Node==null && ReferenceEquals(interruptedFetch.FinalArgs,unchangedArgs),
+                "auto deadline during catalog fetch preserves original launch arguments");
 
             // Pure decisions: no executable exists and neither callback may be reached.
             int outsideCalls=0;

@@ -62,9 +62,11 @@ In **Route → My nodes**, select up to 12 tunnels and save your changes. Each p
 
 Auto mode runs 10 rounds in parallel across nodes. Each probe combines PC-to-tunnel and tunnel-to-server delay. The score weighs P90, the gap between P90 and median RTT, jitter, missed replies and limit flags. Two missed replies out of ten or a limit on the last reply disqualify a node. These measurements estimate connection stability and cannot predict hit registration.
 
+**Delay weighting.** The catalog can supply `clientToTunnelRttWeight`. RouteScope ignores this field and uses a weight of 1 for both legs in the table and Auto mode. For example, 17.25 ms to the tunnel plus 5 ms to the server gives 22.25 ms. If the catalog specifies another weight, the game and RouteScope may rank nodes differently.
+
 **How much time does Auto add to launch?** If the slowest node replies in 40 ms each round, expect about **1.3 seconds** for 10 rounds and nine 100 ms pauses. The reply already contains the tunnel-to-server delay, so it affects ranking without adding another wait.
 
-If every round hits the one-second timeout, one pass takes about 10.9 seconds. Without a custom shortlist, RouteScope may fetch the catalog and run a second pass. Route selection has a 25-second budget, excluding any wait for another concurrent launch. Manual and Off skip the probes.
+If every round hits the one-second timeout, one pass takes about 10.9 seconds. Without a custom shortlist, RouteScope may fetch the catalog and run a second pass. After **25 seconds**, the component signals cancellation. If selection is interrupted, RouteScope attempts to launch the game with the original arguments, without adding a tunnel address. The selection timeout itself does not block launch. Waiting for another concurrent launch has a separate 20-second limit. If that expires, the component stops and asks you to retry. Manual and Off skip the probes.
 
 > [!IMPORTANT]
 > The optional launch component changes a Windows IFEO system setting and requires administrator approval. The setting persists after the window closes. Another launch handler may cause a conflict. Before deleting the app, use **Route → Remove component**. Turning a profile off does not uninstall the component.

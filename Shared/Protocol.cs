@@ -30,6 +30,8 @@ public static class Catalog
         using var doc=JsonDocument.Parse(bytes);
         var root=doc.RootElement;
         if(root.GetProperty("mode").GetString()!="roxy") throw new InvalidDataException("Неизвестный тип туннеля.");
+        // Sample.Total and QuickProbe.FromMeasurement use a fixed client RTT
+        // weight of 1, ignoring the catalog's clientToTunnelRttWeight.
         var result=new List<Node>();
         var seen=new HashSet<System.Net.IPEndPoint>();
         foreach(var pool in root.GetProperty("pools").EnumerateArray())
