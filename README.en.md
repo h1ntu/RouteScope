@@ -4,10 +4,10 @@
 
 <h1 align="center">RouteScope</h1>
 <p align="center">STALZONE tunnel measurements and route selection for Steam and EXBO</p>
-<p align="center"><a href="README.md">Русский</a> · <b>English</b> · <a href="docs/CHANGELOG.md">v3.2.1</a></p>
+<p align="center"><a href="README.md">Русский</a> · <b>English</b> · <a href="docs/CHANGELOG.md">Changelog</a> · <a href="https://github.com/h1ntu/RouteScope/releases/latest">Download for Windows x64</a></p>
 <p align="center"><b>Windows x64</b> · .NET 10 · WPF · <a href="LICENSE">MIT</a></p>
 
-[Windows builds](https://github.com/h1ntu/RouteScope/actions/workflows/windows.yml) · [Code signing policy](docs/CODE_SIGNING.md) · Version 3.2.0 is unsigned.
+[Windows builds](https://github.com/h1ntu/RouteScope/actions/workflows/windows.yml) · [Code signing policy](docs/CODE_SIGNING.md) · Builds are currently unsigned.
 
 RouteScope is an independent C# and WPF project. Its tunnel-selection idea comes from [STALZONE Tunnel Switcher](https://github.com/SilentBless/stalzone-tunnel-switcher) by **SilentBless**. The original application does not need to be installed.
 
@@ -23,7 +23,7 @@ RouteScope compares tunnel latency, jitter and failed probes. Select a row to in
 
 **Other games and antivirus software.** Windows IFEO applies to every `start_protected_game.exe` on this computer, including other games. Even when the arguments are passed through unchanged, the helper participates in startup. Its interaction with other games’ anti-cheat systems has not been tested. Antivirus software may warn, block or quarantine it. Do not disable protection. Remove the component via **Route → Remove component** before deleting RouteScope.
 
-## Updates in 3.2.1
+## Checking for updates
 
 Open **Settings → Check now** to check the latest stable release on GitHub. **Startup check** is off by default. Enable it and save to check when the desktop window opens. GitHub receives the request and your network address. No account is required. The optional game launch component does not check for updates.
 
@@ -33,7 +33,7 @@ Downloads require confirmation. Choose where to save the ZIP. RouteScope verifie
 
 ## Download
 
-[Download RouteScope 3.2.0 for Windows x64](https://github.com/h1ntu/RouteScope/releases/tag/v3.2.0). Extract the ZIP to a writable folder and run `TunnelLab.exe`. The app includes .NET 10.0.16. Retire versions 3.1.4 and 3.1.5. They contain an unsupported runtime and could apply a profile to an unrelated game. If an old component is installed, remove it before using the new version.
+[Latest stable RouteScope release for Windows x64](https://github.com/h1ntu/RouteScope/releases/latest). Under **Assets**, download the file ending in **win-x64.zip**, extract it to a writable folder and run `TunnelLab.exe`. The .NET runtime is included. Retire versions 3.1.4 and 3.1.5. They contain an unsupported runtime and could apply a profile to an unrelated game. If an old component is installed, remove it before using the new version.
 
 Choose English or Russian and decide whether to animate the ASCII background. Use **⚙ Settings** next to History to change either preference later. With animation off the background stays still, including when the pointer moves. Animation also pauses when the window is minimized or inactive.
 
@@ -55,6 +55,12 @@ The score combines latency, jitter and penalties for failures and limits. Lower 
 ## Routes
 
 Steam and EXBO have separate profiles. Manual mode uses one node. Automatic mode checks candidates from a previous test. Off leaves selection to the game.
+
+After updating RouteScope, open **Route** and save and apply your profile to update the launch component if needed. Skip this step if you only run measurements.
+
+In **Route → My nodes**, select up to 12 tunnels and save your changes. Each profile has its own list. Group exclusions take priority. If no selected node passes, the game chooses the route. Clear the list to use previous measurements and the catalog again.
+
+Auto mode runs 10 rounds in parallel across nodes. Each probe combines PC-to-tunnel and tunnel-to-server delay. The score weighs P90, the gap between P90 and median RTT, jitter, missed replies and limit flags. Two missed replies out of ten or a limit on the last reply disqualify a node. These measurements estimate connection stability and cannot predict hit registration.
 
 > [!IMPORTANT]
 > The optional launch component changes a Windows IFEO system setting and requires administrator approval. The setting persists after the window closes. Another launch handler may cause a conflict. Before deleting the app, use **Route → Remove component**. Turning a profile off does not uninstall the component.

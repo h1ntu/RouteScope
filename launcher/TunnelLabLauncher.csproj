@@ -13,7 +13,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <StripSymbols>true</StripSymbols>
     <DebugType>none</DebugType>
-    <Version>3.2.1</Version>
+    <Version>3.2.2</Version>
     <Product>Tunnel Lab · launch component</Product>
     <ApplicationIcon Condition="Exists('..\src\lab.ico')">..\src\lab.ico</ApplicationIcon>
   </PropertyGroup>

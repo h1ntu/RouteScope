@@ -63,7 +63,8 @@ public static class RoutePlanner
         }
 
         // auto: first try the measured list (already ordered best-first by Tunnel Lab).
-        var measured=(cfg.Measured??new()).Select(LauncherConfigCodec.Normalize).Where(n=>n!=null)
+        var custom=profile.Pool.Count>0;
+        var measured=(custom?profile.Pool:cfg.Measured??new()).Select(LauncherConfigCodec.Normalize).Where(n=>n!=null)
             .Where(n=>!excluded.Contains(n!.Group)).Select(n=>n!).ToList();
         if(measured.Count>0)
         {
@@ -76,10 +77,13 @@ public static class RoutePlanner
             if(best!=null)
             {
                 var args=RouteArgs.Apply(originalArgs,region,best.Address);
-                return new(platform,mode,best,"auto-measured",args,$"Автовыбор из замера ({report}).",stat?.Median,stat?.P90,stat?.Good??0,stat?.Total??0);
+                return new(platform,mode,best,custom?"auto-pool":"auto-measured",args,$"Автовыбор ({report}).",stat?.Median,stat?.P90,stat?.Good??0,stat?.Total??0);
             }
-            progress?.Invoke("Измеренные узлы не ответили. Опрашиваю каталог…");
+            if(!custom)progress?.Invoke("Нет подходящих узлов. Опрашиваю каталог…");
         }
+
+        if(custom || cancel.IsCancellationRequested)
+            return new(platform,mode,null,"off",originalArgs,"Нет подходящего узла в списке. Выбор оставлен игре.");
 
         // Fall back to probing the live catalog, excluding configured groups.
         Node[] live=[];
@@ -102,13 +106,6 @@ public static class RoutePlanner
             }
         }
 
-        // Nothing responded: keep the last valid measured node if hard timeout didn't cancel us.
-        if(measured.Count>0 && !cancel.IsCancellationRequested)
-        {
-            var node=measured[0];
-            var args=RouteArgs.Apply(originalArgs,region,node.Address);
-            return new(platform,mode,node,"auto-fallback",args,$"Узлы не ответили на проверку: использую первый из замера {node.Name} ({node.Address}).");
-        }
         return new(platform,mode,null,"off",originalArgs,"Не удалось выбрать узел: запуск без переопределения.");
     }
 }

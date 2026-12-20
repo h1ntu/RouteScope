@@ -1,3 +1,9 @@
+# RouteScope 3.2.2
+
+- В «Мои узлы» можно выбрать до 12 туннелей отдельно для Steam и EXBO. Если список задан, RouteScope не подставляет адрес за его пределами.
+- Автовыбор делает 10 проб вместо 5. Учитываются оба участка маршрута, джиттер, скачки задержки, пропуски ответов и лимиты. Если проверку не прошёл ни один узел, выбор остаётся за игрой.
+- **My nodes** lets you shortlist up to 12 tunnels per profile. Auto mode uses 10 probes, both legs of the route, delay variation, missing replies and limit flags. If no node qualifies, the game selects the route.
+
 # RouteScope 3.2.1
 
 - Проверка обновлений в настройках, ручное скачивание ZIP с проверкой SHA-256.

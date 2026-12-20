@@ -1,6 +1,6 @@
 # Code signing policy
 
-**Current status.** RouteScope 3.2.0, 3.2.1 and builds from GitHub Actions are unsigned. No certificate provider has approved this project. A checksum can detect a changed download when compared with a trusted copy. It does not identify a publisher.
+**Current status.** RouteScope releases and builds from GitHub Actions are unsigned. No certificate provider has approved this project. A checksum can detect a changed download when compared with a trusted copy. It does not identify a publisher.
 
 ## Builds and release decisions
 

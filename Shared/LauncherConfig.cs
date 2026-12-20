@@ -22,6 +22,7 @@ public sealed class LauncherProfile
     public string Mode {get;set;}="manual"; // off | manual | auto
     public string Region {get;set;}="ru";
     public RouteCandidate? Node {get;set;}
+    public List<RouteCandidate> Pool {get;set;}=new();
     public List<string> ExcludedGroups {get;set;}=new();
     public DateTimeOffset? Started {get;set;}
     public string? Expected {get;set;}
@@ -30,7 +31,7 @@ public sealed class LauncherProfile
     public LauncherProfile Clone()=>new()
     {
         Game=Game,Mode=Mode,Region=Region,Node=Node==null?null:new RouteCandidate(Node.Group,Node.Name,Node.Address),
-        ExcludedGroups=new List<string>(ExcludedGroups),Started=Started,Expected=Expected,CatalogRows=CatalogRows
+        Pool=new(Pool),ExcludedGroups=new List<string>(ExcludedGroups),Started=Started,Expected=Expected,CatalogRows=CatalogRows
     };
 }
 
@@ -100,6 +101,9 @@ public static class LauncherConfigCodec
         w.WriteString("region",RouteArgs.ValidRegion(p.Region)?p.Region:"ru");
         var node=Normalize(p.Node);
         if(node!=null){w.WritePropertyName("node");WriteCandidate(w,node);} else w.WriteNull("node");
+        w.WriteStartArray("pool");
+        foreach(var n in p.Pool)WriteCandidate(w,n);
+        w.WriteEndArray();
         w.WriteStartArray("excludedGroups");
         foreach(var g in (p.ExcludedGroups??new()).Where(Catalog.Label).Distinct(StringComparer.OrdinalIgnoreCase))w.WriteStringValue(g);
         w.WriteEndArray();
@@ -167,6 +171,12 @@ public static class LauncherConfigCodec
         if(el.TryGetProperty("mode",out var m) && m.ValueKind==JsonValueKind.String && Modes.Contains(m.GetString()))p.Mode=m.GetString()!;
         if(el.TryGetProperty("region",out var rg) && rg.ValueKind==JsonValueKind.String && RouteArgs.ValidRegion(rg.GetString()))p.Region=rg.GetString()!;
         if(el.TryGetProperty("node",out var nd) && nd.ValueKind==JsonValueKind.Object)p.Node=ParseCandidate(nd);
+        if(el.TryGetProperty("pool",out var pool) && pool.ValueKind==JsonValueKind.Array)
+        {
+            foreach(var item in pool.EnumerateArray().Take(12))
+                if(item.ValueKind==JsonValueKind.Object && ParseCandidate(item) is {} n && !p.Pool.Any(x=>x.Address==n.Address))p.Pool.Add(n);
+            if(pool.GetArrayLength()>0 && p.Pool.Count==0 && p.Mode=="auto")p.Mode="off";
+        }
         if(el.TryGetProperty("excludedGroups",out var eg) && eg.ValueKind==JsonValueKind.Array)
         {
             int i=0;

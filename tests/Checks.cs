@@ -277,7 +277,11 @@ internal static class Checks
         var fastNode=new Node("Test","Fast-1","127.0.0.1:"+(fastPort-1));
         var slowNode=new Node("Test","Slow-1","127.0.0.1:"+(slowPort-1));
         var responderFast=Respond(fast,0,1,40);
-        var responderSlow=Respond(slow,60,20,40);
+        var responderSlow=Respond(slow,60,500,40);
+        var stable=new ProbeStat(10,10,25,26,27,0){Jitter=1};
+        Check(QuickProbe.DefaultCount==10 && AutoRoute.Score(stable)<AutoRoute.Score(new ProbeStat(10,10,16,24,44,0){Jitter=6}),"stable node beats faster noisy node");
+        Check(double.IsInfinity(AutoRoute.Score(stable with {LastLimited=true})) && double.IsInfinity(AutoRoute.Score(stable with {Good=8,FailRate=.2})),"reject limit and repeated failures");
+        Check((await QuickProbe.One(slowNode,TimeSpan.FromSeconds(1),cancel.Token)) is {} reply && reply.TotalMs>=reply.ServerMs,"quick RTT includes backend delay");
         var stat=await QuickProbe.Measure(fastNode,5,cancel.Token);
         Check(stat.Good==5&&stat.P90!=null&&stat.Median!=null&&stat.FailRate==0,"quick probe measures all replies");
         var (best,bestStat,report)=await AutoRoute.Pick(new[]{slowNode,fastNode},5,TimeSpan.FromSeconds(5),cancel.Token);
@@ -308,9 +312,15 @@ internal static class Checks
             Check(auto.Source=="auto-measured"&&auto.Node?.Name=="MSK1-2"&&auto.FinalArgs[^1]=="-Droxy_address_override.ru=85.119.149.8:29450","auto route probes measured list and picks best");
             Check(probeCalls==1&&auto.Median==22,"auto decision reports probe stats");
 
+            cfg.Steam.Pool.Add(new RouteCandidate("MSK1","MSK1-4","85.119.149.10:29450"));
+            string poolPath=Path.Combine(temp,"pool.json");
+            LauncherConfigCodec.Save(poolPath,cfg);
+            var custom=await RoutePlanner.Decide(LauncherConfigCodec.Load(poolPath),exe,Array.Empty<string>(),CancellationToken.None);
+            Check(custom.Source=="auto-pool" && custom.Node?.Name=="MSK1-4","saved shortlist overrides measurements");
+            RoutePlanner.CatalogFetch=ct=>throw new Exception("custom pool escaped");
             RoutePlanner.LiveProbe=async(nodes,probes,budget,ct)=>(null,null,"silent");
             var fallback=await RoutePlanner.Decide(cfg,exe,new[]{"--graphics-api"},CancellationToken.None);
-            Check(fallback.Source=="auto-fallback"&&fallback.Node?.Name=="MSK1-2","auto falls back to first measured node when silent");
+            Check(fallback.Source=="off"&&fallback.Node==null,"no unverified fallback when shortlist silent");
 
             var empty=new LauncherConfig{Steam=new(){Game=gameDir,Mode="auto",ExcludedGroups=new(){"MSK2","MSK2X"}}};
             string? seenGroups=null;

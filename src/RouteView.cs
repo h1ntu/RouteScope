@@ -61,6 +61,7 @@ public sealed partial class Dashboard
         B("SheetClose").Click+=(_,_)=>CloseSheet();
         B("Steam").Click+=(_,_)=>{SwitchPlatform(true);};
         B("Exbo").Click+=(_,_)=>{SwitchPlatform(false);};
+        B("AutoPool").Click+=async(_,_)=>await ShowCatalog(true);
         B("ChooseNode").Click+=async(_,_)=>await ShowCatalog();
         B("PickGame").Click+=(_,_)=>PickFolder();
         B("Verify").Click+=(_,_)=>VerifyConnection();
@@ -167,7 +168,7 @@ public sealed partial class Dashboard
         T("SheetMessage").Foreground=warn?Amber:Muted;
     }
 
-    async Task ShowCatalog()
+    async Task ShowCatalog(bool poolMode=false)
     {
         if(switching)return;
         switching=true;Sheet.IsEnabled=false;
@@ -176,22 +177,54 @@ public sealed partial class Dashboard
         {
             var (_,nodes)=await Catalog.Get();
             Sheet.IsEnabled=true;
-            var menu=Flyout("ChooseNode");
+            var menu=Flyout(poolMode?"AutoPool":"ChooseNode");
+            var profile=ActivePending();
+            var pool=profile.Pool;
+            void UpdatePool()
+            {
+                pendingMode="auto";SyncDraft();dirty=true;RefreshRoute();
+                SheetText(pool.Count==0?(Preferences.English?"Automatic shortlist restored.":"Список снова формируется автоматически."):
+                    (Preferences.English?"Selected: ":"Выбрано: ")+string.Join(", ",pool.Select(x=>x.Name)));
+            }
+            if(poolMode)
+            {
+                var clear=new MenuItem{Style=(Style)Win.Resources["flyItem"],Header=Preferences.English?"Reset to automatic":"Сбросить список"};
+                clear.Click+=(_,_)=>{pool.Clear();UpdatePool();};
+                menu.Items.Add(clear);
+            }
             foreach(var group in nodes.GroupBy(x=>x.Group))
             {
-                var parent=new MenuItem{Style=(Style)Win.Resources["flyItem"],IsChecked=group.Key==pendingNode?.Group,Header=group.Key+"   ·   "+group.Count()};
+                var parent=new MenuItem{Style=(Style)Win.Resources["flyItem"],IsChecked=poolMode?pool.Any(x=>x.Group==group.Key):group.Key==pendingNode?.Group,Header=group.Key+"   ·   "+group.Count()};
                 foreach(var node in group)
                 {
                     var candidate=RouteCandidate.From(node)!;
                     var item=new MenuItem{Style=(Style)Win.Resources["flyItem"],Header=node.Name,IsChecked=LauncherConfigCodec.Normalize(pendingNode)==candidate};
                     Explain(item,node.Name,node.Address);
-                    item.Click+=(_,_)=>{pendingNode=candidate;SyncDraft();dirty=true;RefreshRoute();};
+                    if(poolMode)
+                    {
+                        item.IsChecked=pool.Any(x=>x.Address==node.Address);
+                        item.StaysOpenOnClick=true;
+                        item.IsEnabled=item.IsChecked || !profile.ExcludedGroups.Contains(group.Key,StringComparer.OrdinalIgnoreCase);
+                        item.Click+=(_,_)=>{
+                            if(pool.RemoveAll(x=>x.Address==node.Address)==0)
+                            {
+                                if(pool.Count>=12){SheetText(Preferences.English?"Select up to 12 nodes.":"Можно выбрать до 12 узлов.",true);return;}
+                                pool.Add(candidate);
+                            }
+                            item.IsChecked=pool.Any(x=>x.Address==node.Address);
+                            parent.IsChecked=pool.Any(x=>x.Group==group.Key);
+                            item.IsEnabled=item.IsChecked || !profile.ExcludedGroups.Contains(group.Key,StringComparer.OrdinalIgnoreCase);
+                            UpdatePool();
+                        };
+                    }
+                    else item.Click+=(_,_)=>{pendingNode=candidate;SyncDraft();dirty=true;RefreshRoute();};
                     parent.Items.Add(item);
                 }
                 menu.Items.Add(parent);
             }
             menu.IsOpen=true;
-            SheetText(Preferences.T("Выбери узел. Затем нажми «Сохранить и применить»."));
+            if(poolMode)SheetText(Preferences.English?"Select up to 12 nodes, then Save and apply.":"Отметь до 12 узлов и нажми «Сохранить и применить».");
+            else SheetText(Preferences.T("Выбери узел. Затем нажми «Сохранить и применить»."));
         }
         catch(Exception ex){SheetText(ex.Message,true);}
         finally{switching=false;Sheet.IsEnabled=true;}
@@ -386,6 +419,9 @@ public sealed partial class Dashboard
             B("Steam").Background=ColorOf(steam?"#494949":"#202020");B("Exbo").Background=ColorOf(!steam?"#494949":"#202020");
             style("ModeManual",pendingMode=="manual");style("ModeAuto",pendingMode=="auto");style("ModeOff",pendingMode=="off");
             var profile=ActivePending();
+            B("AutoPool").Content=(Preferences.English?"My nodes":"Мои узлы")+(profile.Pool.Count>0?" · "+profile.Pool.Count:"")+" ▾";
+            B("AutoPool").ToolTip=profile.Pool.Count>0?string.Join(", ",profile.Pool.Select(x=>x.Name)):
+                (Preferences.English?"Limit auto selection to specific nodes":"Ограничить автовыбор конкретными узлами");
             bool excluded=profile.ExcludedGroups.Any(g=>g.Equals("MSK2",StringComparison.OrdinalIgnoreCase)||g.Equals("MSK2X",StringComparison.OrdinalIgnoreCase));
             B("ExcludeSecond").Foreground=excluded?Mint:Muted;
             B("ExcludeSecond").Background=ColorOf(excluded?"#494949":"#202020");
@@ -406,19 +442,17 @@ public sealed partial class Dashboard
             B("RemoveComponent").IsEnabled=status.Installed || Ifeo.Read().State==IfeoState.Ours;
 
             bool ambiguous=PlatformForcedGeneric(profile);
-            T("HelperTitle").Text=ambiguous?Preferences.T("Общий профиль"):Preferences.T("Как это работает");
+            T("HelperTitle").Text=Preferences.T("Как это работает");
             T("HelperTitle").Foreground=ambiguous?Amber:Mint;
             T("HelperInfo").Text=ambiguous
-                ?Preferences.T("Папка игры не указана или не совпадает с Steam/EXBO. Будет работать общий профиль: его маршрут применяется к любой установке, чей путь не задан в профилях. Укажи папку игры кнопкой «Папка игры…», чтобы разделить Steam и EXBO.")
-                :Preferences.T("Компонент RouteScope запускает игру из Steam или EXBO с выбранным узлом — без ручных параметров и сторонних программ. ")+
-                Preferences.T("Выбери режим: «Ручной узел» закрепляет текущий узел, «Автовыбор» перед запуском проверяет лучшие узлы из последнего замера. ")+
-                Preferences.T("Маршрут применяется при следующем запуске игры обычной кнопкой «Играть».");
+                ?(Preferences.English?"Select the game folder for this profile. Unmatched games keep their original arguments.":"Укажи папку игры для этого профиля. При несовпадении пути параметры запуска останутся без изменений.")
+                :(Preferences.English?"Manual pins one node. My nodes limits auto selection to up to 12 tunnels. Clear the list to use measurements and the catalog. Changes apply at the next launch.":"Ручной режим закрепляет один узел. В «Мои узлы» отметь до 12 туннелей для автовыбора. Очисти список, чтобы использовать замер и каталог. Настройки применятся при следующем запуске.");
             B("Verify").ToolTip=Preferences.T("Сравнить фактический адрес из журнала игры с последним сохранённым выбором.");
             B("ApplyRoute").IsEnabled=true;
             int legacy=ComponentInstaller.CountLegacyFirewallRules();
             string legacyText=legacy>0?(Preferences.English ? $" Legacy Tunnel Lab filter rules: {legacy}. These are removed during installation." : $" Найдено старых правил фильтра Tunnel Lab: {legacy}. Они удаляются при установке компонента."):"";
             SheetText((ambiguous
-                ?(string.IsNullOrEmpty(profileGame)?Preferences.T("Папка игры не указана: маршрут применяется ко всем запускам, профили Steam/EXBO не разделены.")
+                ?(string.IsNullOrEmpty(profileGame)?(Preferences.English?"Game folder required.":"Укажи папку игры.")
                     :Preferences.T("Указанная папка не найдена. Проверь путь или выбери её заново."))
                 :Preferences.T("Профиль ")+Platform+": "+profileGame)+legacyText);
         }
