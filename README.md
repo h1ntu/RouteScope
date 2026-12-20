@@ -1,13 +1,13 @@
 <p align="center">
-  <img src="RouteScope.svg" width="88" height="88" alt="">
+  <img src="docs/images/RouteScope.svg" width="88" height="88" alt="">
 </p>
 
 <h1 align="center">RouteScope</h1>
 <p align="center">Замеры и выбор туннелей STALZONE для Steam и EXBO</p>
-<p align="center"><b>Русский</b> · <a href="README.en.md">English</a> · <a href="CHANGELOG.md">v3.1.5</a></p>
+<p align="center"><b>Русский</b> · <a href="README.en.md">English</a> · <a href="docs/CHANGELOG.md">v3.1.5</a></p>
 <p align="center"><b>Windows x64</b> · .NET 8 · WPF · <a href="LICENSE">MIT</a></p>
 
-[Сборки Windows](https://github.com/h1ntu/RouteScope/actions/workflows/windows.yml) · [Code signing policy](CODE_SIGNING.md) · Версия 3.1.5 без цифровой подписи.
+[Сборки Windows](https://github.com/h1ntu/RouteScope/actions/workflows/windows.yml) · [Code signing policy](docs/CODE_SIGNING.md) · Версия 3.1.5 без цифровой подписи.
 
 RouteScope — независимый проект на C# и WPF. Идея выбора туннеля взята из [STALZONE Tunnel Switcher](https://github.com/SilentBless/stalzone-tunnel-switcher) от **SilentBless**. Устанавливать оригинальную программу не нужно.
 

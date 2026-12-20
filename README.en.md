@@ -1,13 +1,13 @@
 <p align="center">
-  <img src="RouteScope.svg" width="88" height="88" alt="">
+  <img src="docs/images/RouteScope.svg" width="88" height="88" alt="">
 </p>
 
 <h1 align="center">RouteScope</h1>
 <p align="center">STALZONE tunnel measurements and route selection for Steam and EXBO</p>
-<p align="center"><a href="README.md">Русский</a> · <b>English</b> · <a href="CHANGELOG.md">v3.1.5</a></p>
+<p align="center"><a href="README.md">Русский</a> · <b>English</b> · <a href="docs/CHANGELOG.md">v3.1.5</a></p>
 <p align="center"><b>Windows x64</b> · .NET 8 · WPF · <a href="LICENSE">MIT</a></p>
 
-[Windows builds](https://github.com/h1ntu/RouteScope/actions/workflows/windows.yml) · [Code signing policy](CODE_SIGNING.md) · Version 3.1.5 is unsigned.
+[Windows builds](https://github.com/h1ntu/RouteScope/actions/workflows/windows.yml) · [Code signing policy](docs/CODE_SIGNING.md) · Version 3.1.5 is unsigned.
 
 RouteScope is an independent C# and WPF project. Its tunnel-selection idea comes from [STALZONE Tunnel Switcher](https://github.com/SilentBless/stalzone-tunnel-switcher) by **SilentBless**. The original application does not need to be installed.
 
