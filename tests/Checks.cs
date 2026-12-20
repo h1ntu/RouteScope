@@ -249,19 +249,26 @@ internal static class Checks
             var live=await RoutePlanner.Decide(empty,exe,new[]{"--graphics-api"},CancellationToken.None);
             Check(live.Source=="auto-live"&&live.Node?.Name=="MSK1-2"&&seenGroups=="MSK1","auto live catalog respects excluded groups");
 
-            // Ambiguous generic path must stay off when both profiles are active.
-            var both=new LauncherConfig{
-                Steam=new(){Game=Path.Combine(temp,"steam-game"),Mode="manual",Node=RouteCandidate.From(node)},
-                Exbo=new(){Game=Path.Combine(temp,"other-exbo"),Mode="auto"}};
-            string unknownExe=Path.Combine(temp,"unknown","start_protected_game.exe");
-            Directory.CreateDirectory(Path.GetDirectoryName(unknownExe)!);
-            File.WriteAllText(unknownExe,"");
-            var ambiguous=await RoutePlanner.Decide(both,unknownExe,new[]{"--graphics-api"},CancellationToken.None);
-            Check(ambiguous.Source=="off"&&ambiguous.FinalArgs.SequenceEqual(new[]{"--graphics-api"}),"ambiguous generic path launches without override");
-            // Single active profile acts as a generic route for an unknown path.
-            both.Exbo.Mode="off";
-            var generic=await RoutePlanner.Decide(both,unknownExe,new[]{"--graphics-api"},CancellationToken.None);
-            Check(generic.Source=="manual"&&generic.Platform=="generic"&&generic.FinalArgs[^1].StartsWith("-Droxy_address_override.ru="),"single active profile serves unknown path");
+            // Pure decisions: no executable exists and neither callback may be reached.
+            int outsideCalls=0;
+            RoutePlanner.LiveProbe=(ns,n,t,c)=>{outsideCalls++;throw new Exception("unexpected probe");};
+            RoutePlanner.CatalogFetch=c=>{outsideCalls++;throw new Exception("unexpected catalog call");};
+            var tokens=new[]{"--fixture","unchanged value",""};
+            var outside=Path.Combine(temp,"unrelated",Ifeo.TargetExe);
+            foreach(var sm in new[]{"off","manual","auto"})
+            foreach(var em in new[]{"off","manual","auto"})
+            {
+                var profiles=new LauncherConfig{
+                    Steam=new(){Game=Path.Combine(temp,"profile-a"),Mode=sm,Node=RouteCandidate.From(node)},
+                    Exbo=new(){Game=Path.Combine(temp,"profile-b"),Mode=em,Node=RouteCandidate.From(node)}};
+                var foreign=await RoutePlanner.Decide(profiles,outside,tokens,CancellationToken.None);
+                Check(foreign.Source=="off" && foreign.Node==null && ReferenceEquals(tokens,foreign.FinalArgs)
+                    && outsideCalls==0,"no inferred profile for an outside path: "+sm+"/"+em);
+                profiles.Exbo.Game=profiles.Steam.Game;
+                var shared=await RoutePlanner.Decide(profiles,Path.Combine(profiles.Steam.Game!,Ifeo.TargetExe),tokens,CancellationToken.None);
+                Check(shared.Source=="off" && shared.Node==null && ReferenceEquals(tokens,shared.FinalArgs)
+                    && outsideCalls==0,"conflicting profile ownership stays off: "+sm+"/"+em);
+            }
 
             cfg.Steam.Mode="off";
             var off=await RoutePlanner.Decide(cfg,exe,new[]{"--graphics-api"},CancellationToken.None);

@@ -9,7 +9,7 @@
 
 [Windows builds](https://github.com/h1ntu/RouteScope/actions/workflows/windows.yml) · [Code signing policy](CODE_SIGNING.md) · Version 3.1.5 is unsigned.
 
-RouteScope is an independently maintained fork of [STALZONE Tunnel Switcher](https://github.com/SilentBless/stalzone-tunnel-switcher) by **SilentBless**. It runs without installing the original application.
+RouteScope is an independent C# and WPF project. Its tunnel-selection idea comes from [STALZONE Tunnel Switcher](https://github.com/SilentBless/stalzone-tunnel-switcher) by **SilentBless**. The original application does not need to be installed.
 
 RouteScope compares tunnel latency, jitter and failed probes. Select a row to inspect the response times, then check the game log to see which node the client actually used.
 
@@ -46,6 +46,8 @@ Steam and EXBO have separate profiles. Manual mode uses one node. Automatic mode
 
 > [!IMPORTANT]
 > The optional launch component changes a Windows IFEO system setting and requires administrator approval. The setting persists after the window closes. Another launch handler may cause a conflict. Before deleting the app, use **Route → Remove component**. Turning a profile off does not uninstall the component.
+
+The Windows setting is keyed by executable name, not by folder. In this source revision a route is applied only if one configured path matches. This does not narrow the scope of the Windows setting itself or update older release ZIPs.
 
 **Check connection** reads the game log. A matching address confirms the endpoint for that connection, but cannot establish why it was chosen.
 
