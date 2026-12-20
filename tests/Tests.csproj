@@ -2,7 +2,7 @@
  <PropertyGroup>
   <TargetFramework>net8.0-windows</TargetFramework><UseWPF>true</UseWPF>
   <OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
-  <RuntimeIdentifier>win-x64</RuntimeIdentifier><NuGetAudit>false</NuGetAudit>
+  <RuntimeIdentifier>win-x64</RuntimeIdentifier>
   <EnableDefaultPageItems>false</EnableDefaultPageItems>
   <StartupObject>Checks</StartupObject>
   <NoWarn>$(NoWarn);CS1998</NoWarn>

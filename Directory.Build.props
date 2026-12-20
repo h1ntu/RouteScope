@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <!-- Audit applicable NuGet dependencies on normal restores in all three projects. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <!-- The existing Windows workflow exports GITHUB_ACTIONS=true; no new token scopes. -->
+    <WarningsAsErrors Condition="'$(GITHUB_ACTIONS)' == 'true'">$(WarningsAsErrors);NU1900;NU1903;NU1904;NU1905</WarningsAsErrors>
+  </PropertyGroup>
+</Project>

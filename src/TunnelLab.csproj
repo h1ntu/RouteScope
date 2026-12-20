@@ -12,7 +12,6 @@
     <SelfContained>false</SelfContained>
     <ApplicationIcon Condition="Exists('lab.ico')">lab.ico</ApplicationIcon>
     <DebugType>none</DebugType>
-    <NuGetAudit>false</NuGetAudit>
     <EnableDefaultPageItems>false</EnableDefaultPageItems>
     <NoWarn>$(NoWarn);MSB3277</NoWarn>
   </PropertyGroup>
