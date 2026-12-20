@@ -15,6 +15,8 @@ public sealed class Artwork
     long red,green,blue,samples,chroma;
     int duration;
     Color accent;
+    // Layout uses the logical GIF canvas, even when frames are cached at lower resolution.
+    public int SourceWidth {get;private set;}
     public string Id {get;private set;}="";
     public static Artwork? Current {get;private set;}
     public static string Local(string id)=>Path.Combine(Path.GetDirectoryName(Preferences.Storage)!,id+".gif");
@@ -38,7 +40,8 @@ public sealed class Artwork
         int w=Value(decoder.Metadata,"/logscrdesc/Width",frames[0].PixelWidth);
         int h=Value(decoder.Metadata,"/logscrdesc/Height",frames[0].PixelHeight);
         if(w<1||h<1||(long)w*h>8000000||frames.Count>800)throw new InvalidDataException("GIF size");
-        double scale=Math.Min(1,Math.Min(1000d/w,Math.Min(500d/h,Math.Sqrt(24000000d/(w*h*1d*frames.Count)))));
+        item.SourceWidth=w;
+        double scale=Math.Min(1,Math.Min(2560d/w,Math.Min(1440d/h,Math.Sqrt(24000000d/(w*h*1d*frames.Count)))));
         int width=Math.Max(1,(int)(w*scale)),height=Math.Max(1,(int)(h*scale));
         BitmapSource? last=null;
         Rect? clear=null;
