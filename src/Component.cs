@@ -22,7 +22,7 @@ public sealed class RegistryIfeoStore : IIfeoStore
         using var baseKey=RegistryKey.OpenBaseKey(RegistryHive.LocalMachine,RegistryView.Registry64);
         using var key=baseKey.CreateSubKey(Ifeo.SubKey,RegistryKeyPermissionCheck.ReadWriteSubTree);
         var info=Ifeo.Read();
-        if(info.State==IfeoState.Foreign)throw new InvalidOperationException(info.Detail??"Ключ IFEO занят другим Debugger.");
+        if(info.State==IfeoState.Foreign)throw new HandlerConflict(info.Detail??"Ключ IFEO занят другим Debugger.");
         key.SetValue("Debugger",value,RegistryValueKind.String);
     }
 
@@ -32,12 +32,12 @@ public sealed class RegistryIfeoStore : IIfeoStore
         using var key=baseKey.OpenSubKey(Ifeo.SubKey,true);
         if(key==null)return;
         var info=Ifeo.Read();
-        if(info.State==IfeoState.Foreign)throw new InvalidOperationException(info.Detail??"Ключ IFEO принадлежит другой программе.");
+        if(info.State==IfeoState.Foreign)throw new HandlerConflict(info.Detail??"Ключ IFEO принадлежит другой программе.");
         object? current=key.GetValue("Debugger");
         if(current==null)return;
         string text=current.ToString()??"";
         if(!string.Equals(text.Trim(),Ifeo.DebuggerValue,StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Ключ IFEO принадлежит другой программе.");
+            throw new HandlerConflict("Ключ IFEO принадлежит другой программе.");
         key.DeleteValue("Debugger");
     }
 }
@@ -128,11 +128,11 @@ public static class ComponentInstaller
         installDir??=LauncherPaths.InstallDir;
         helperPath??=Path.Combine(installDir,HelperName);
         if(!string.Equals(Path.GetFullPath(Path.GetDirectoryName(helperPath)!),Path.GetFullPath(installDir),StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Путь компонента вне папки установки.");
-        if(helperPath.StartsWith(@"\\",StringComparison.Ordinal))throw new InvalidOperationException("Сетевой путь не поддерживается.");
+            throw new UnsafeComponentPath("Путь компонента вне папки установки.");
+        if(helperPath.StartsWith(@"\\",StringComparison.Ordinal))throw new UnsafeComponentPath("Сетевой путь не поддерживается.");
 
         var info=store.Read();
-        if(info.State==IfeoState.Foreign)throw new InvalidOperationException(info.Detail??"Ключ IFEO занят другим Debugger.");
+        if(info.State==IfeoState.Foreign)throw new HandlerConflict(info.Detail??"Ключ IFEO занят другим Debugger.");
 
         bool createdDir=false;
         string? temp=null;
@@ -151,11 +151,11 @@ public static class ComponentInstaller
             else
             {
                 if(!dirInfo.Attributes.HasFlag(FileAttributes.Directory) || IsReparse(dirInfo))
-                    throw new InvalidOperationException("Папка установки компонента имеет неожиданный тип.");
+                    throw new UnsafeComponentPath("Папка установки компонента имеет неожиданный тип.");
                 if(secureAcl)
                 {
                     if(!OwnedByAdminOrSystem(dirInfo))
-                        throw new InvalidOperationException("Папка установки компонента принадлежит другому владельцу.");
+                        throw new UnsafeComponentPath("Папка установки компонента принадлежит другому владельцу.");
                     dirInfo.SetAccessControl(DirectoryAcl());
                 }
             }
@@ -163,9 +163,9 @@ public static class ComponentInstaller
             var existing=new FileInfo(helperPath);
             if(existing.Exists)
             {
-                if(IsReparse(existing))throw new InvalidOperationException("Файл компонента является ссылкой.");
+                if(IsReparse(existing))throw new UnsafeComponentPath("Файл компонента является ссылкой.");
                 if(secureAcl && !OwnedByAdminOrSystem(existing))
-                    throw new InvalidOperationException("Файл компонента принадлежит другому владельцу.");
+                    throw new UnsafeComponentPath("Файл компонента принадлежит другому владельцу.");
                 backup=File.ReadAllBytes(helperPath);
             }
 
@@ -209,13 +209,13 @@ public static class ComponentInstaller
         installDir??=LauncherPaths.InstallDir;
         helperPath??=Path.Combine(installDir,HelperName);
         var info=store.Read();
-        if(info.State==IfeoState.Foreign)throw new InvalidOperationException(info.Detail??"Ключ IFEO принадлежит другой программе.");
+        if(info.State==IfeoState.Foreign)throw new HandlerConflict(info.Detail??"Ключ IFEO принадлежит другой программе.");
         if(info.State==IfeoState.Ours)store.DeleteDebugger();
 
         if(Directory.Exists(installDir) && !IsReparse(new DirectoryInfo(installDir)))
         {
             if(secureAcl && !OwnedByAdminOrSystem(new DirectoryInfo(installDir)))
-                throw new InvalidOperationException("Папка установки компонента принадлежит другому владельцу. Удаление остановлено.");
+                throw new UnsafeComponentPath("Папка установки компонента принадлежит другому владельцу. Удаление остановлено.");
             var file=new FileInfo(helperPath);
             if(file.Exists && !IsReparse(file))file.Delete();
             foreach(var f in new DirectoryInfo(installDir).GetFiles("launcher-*.tmp"))
@@ -304,14 +304,32 @@ public static class AdminRunner
         0=>(0,""),
         2=>(2,Preferences.T("Некорректные параметры команды.")),
         3=>(3,Preferences.T("Запрос прав администратора отменён.")),
+        10=>(10,Preferences.English?"Another program owns the IFEO entry. It was left unchanged.":"Запись IFEO занята другой программой. Она оставлена без изменений."),
+        11=>(11,Preferences.English?"Windows denied access to the files, permissions or registry.":"Windows отказала в доступе к файлам, правам доступа (ACL) или реестру."),
+        12=>(12,Preferences.English?"The embedded component is missing. Download the complete release again.":"Встроенный компонент отсутствует. Скачайте полный выпуск заново."),
+        13=>(13,Preferences.English?"The installation path or its owner failed the safety check.":"Проверка безопасности пути установки или его владельца не пройдена."),
+        14=>(14,Preferences.English?"File operation failed. Check free space and whether the file is in use.":"Ошибка работы с файлом. Проверьте свободное место и не занят ли файл."),
         _=>(4,Preferences.T("Операция не выполнена. Проверьте состояние компонента в разделе «Маршрут»."))
     };
 
 }
 
+internal sealed class HandlerConflict(string message) : InvalidOperationException(message);
+internal sealed class UnsafeComponentPath(string message) : InvalidOperationException(message);
+
 public static class ComponentAdmin
 {
-    internal static bool KnownAction(string action)=>action is "status" or "install" or "uninstall" or "cleanup";
+    internal static bool KnownAction(string action)=>action is "install" or "uninstall";
+
+    internal static int ErrorCode(Exception error)=>error switch
+    {
+        HandlerConflict=>10,
+        UnauthorizedAccessException or System.Security.SecurityException or System.ComponentModel.Win32Exception { NativeErrorCode: 5 }=>11,
+        System.Resources.MissingManifestResourceException=>12,
+        UnsafeComponentPath=>13,
+        IOException=>14,
+        _=>4
+    };
 
     public static int Run(string[] args)
     {
@@ -322,28 +340,24 @@ public static class ComponentAdmin
             var store=new RegistryIfeoStore();
             switch(args[1])
             {
-                case "status":
-                    ComponentInstaller.Status(store,null,HelperSource.TryReadEmbedded());
-                    ComponentInstaller.CountLegacyFirewallRules();
-                    return 0;
                 case "install":
-                    ComponentInstaller.Install(HelperSource.ReadForInstall(),store,secureAcl:true);
+                    byte[] payload;
+                    try { payload=HelperSource.ReadForInstall(); }
+                    catch(FileNotFoundException){return 12;}
+                    ComponentInstaller.Install(payload,store,secureAcl:true);
                     ComponentInstaller.RemoveLegacyFirewallRules();
                     return 0;
                 case "uninstall":
                     ComponentInstaller.Uninstall(store,secureAcl:true);
                     ComponentInstaller.RemoveLegacyFirewallRules();
                     return 0;
-                case "cleanup":
-                    ComponentInstaller.RemoveLegacyFirewallRules();
-                    return 0;
                 default:
                     return 2;
             }
         }
-        catch(Exception e) when(e is IOException or UnauthorizedAccessException or InvalidOperationException or System.Security.SecurityException or ArgumentException)
+        catch(Exception e) when(e is IOException or UnauthorizedAccessException or InvalidOperationException or System.Security.SecurityException or ArgumentException or System.Resources.MissingManifestResourceException or System.ComponentModel.Win32Exception)
         {
-            return 4;
+            return ErrorCode(e);
         }
     }
 }

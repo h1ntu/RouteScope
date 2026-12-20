@@ -27,6 +27,14 @@
    <UniformGrid Columns="2"><Button x:Name="Browse" Margin="0,0,3,0" FontSize="13"/><Button x:Name="Reset" Margin="3,0,0,0" FontSize="13"/></UniformGrid>
   </StackPanel>
  </DockPanel>
+ <StackPanel x:Name="UpdatesPanel" Margin="0,0,0,14">
+  <TextBlock x:Name="UpdateTitle" Margin="0,0,0,7" FontSize="13"/>
+  <Grid>
+   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <Button x:Name="AutoUpdate" FontSize="13"/>
+   <Button Grid.Column="2" x:Name="CheckUpdate" FontSize="13"/>
+  </Grid>
+ </StackPanel>
  <Border Height="1" Background="#363636" Margin="0,0,0,16"/>
  <DockPanel><Button DockPanel.Dock="Left" Width="119" x:Name="Cancel" IsCancel="True" Margin="0,0,8,0"/><Button x:Name="Save" IsDefault="True" FontWeight="Bold" Foreground="#080808" Background="#F3F3F3"/></DockPanel>
 </StackPanel>

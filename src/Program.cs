@@ -40,6 +40,13 @@ public static class Program
                 ui.Preview(args[2],int.Parse(args[3]),int.Parse(args[4]));return 0;
             }
             app.MainWindow=ui.Win;
+            if(Preferences.Current.CheckOnStartup){
+                async void FirstRender(object? sender,EventArgs e){
+                    ui.Win.ContentRendered-=FirstRender;
+                    await Updates.Check(ui.Win,Preferences.English,startup:true);
+                }
+                ui.Win.ContentRendered+=FirstRender;
+            }
             app.ShutdownMode=ShutdownMode.OnMainWindowClose;
             return app.Run(ui.Win);
         }

@@ -1,6 +1,6 @@
 # Code signing policy
 
-**Current status.** RouteScope 3.2.0 and builds from GitHub Actions are unsigned. No certificate provider has approved this project. A checksum can detect a changed download when compared with a trusted copy. It does not identify a publisher.
+**Current status.** RouteScope 3.2.0, 3.2.1 and builds from GitHub Actions are unsigned. No certificate provider has approved this project. A checksum can detect a changed download when compared with a trusted copy. It does not identify a publisher.
 
 ## Builds and release decisions
 
@@ -10,6 +10,8 @@
 - The Windows executable includes a separately built launch component. The component is optional at runtime. Both binaries must be accounted for before signing is enabled.
 
 ## Privacy and system changes
+
+From 3.2.1 the desktop app contacts GitHub Releases when you request an update check or enable checking at startup. Downloads require confirmation. GitHub receives your IP address and the application version in the user agent. See [GitHub privacy](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 RouteScope requests the public tunnel catalog over HTTPS and sends timing probes to tunnel endpoints when you use network features. Automatic route selection can make these requests at game launch, even when the main window is closed. The remote services can see your network address. Their handling of network traffic is outside RouteScope's control.
 

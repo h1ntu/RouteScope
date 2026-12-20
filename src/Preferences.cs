@@ -8,7 +8,7 @@ using System.Windows.Media;
 
 namespace TunnelLab;
 
-public sealed record Preferences(string Language, bool Animation,string? ArtworkId=null)
+public sealed record Preferences(string Language, bool Animation,string? ArtworkId=null,bool CheckOnStartup=false)
 {
     public static Preferences Current {get;private set;}=new("ru",true);
     public static bool English=>Current.Language=="en";
@@ -72,6 +72,15 @@ public sealed record Preferences(string Language, bool Animation,string? Artwork
         if(parent!=null){win.Owner=parent;win.WindowStartupLocation=WindowStartupLocation.CenterOwner;}
         bool en=English, motion=Current.Animation;
         var art=Artwork.Current;
+        bool check=Current.CheckOnStartup;
+        if(parent==null)((StackPanel)win.FindName("UpdatesPanel")).Visibility=Visibility.Collapsed;
+        B("AutoUpdate").Click+=(_,_)=>{check=!check;Refresh();};
+        B("CheckUpdate").Click+=async(_,_)=>{
+            B("CheckUpdate").IsEnabled=false;
+            B("CheckUpdate").Content=en?"Checking…":"Проверка…";
+            try{await Updates.Check(win,en);}
+            finally{B("CheckUpdate").IsEnabled=true;Refresh();}
+        };
         string? pending=null;
         B("Browse").Click+=(_,_)=>{
             var dlg=new Microsoft.Win32.OpenFileDialog{Filter="GIF|*.gif",CheckFileExists=true};
@@ -88,6 +97,10 @@ public sealed record Preferences(string Language, bool Animation,string? Artwork
             B(name).Foreground=Dashboard.ColorOf(active?"#080808":"#F3F3F3");
         }
         void Refresh(){
+            ((TextBlock)win.FindName("UpdateTitle")).Text=(en?"Updates":"Обновления")+" · GitHub · "+Updates.Display(Updates.Current);
+            B("AutoUpdate").Content=en?(check?"Startup check: on":"Startup check: off"):(check?"При запуске: вкл":"При запуске: выкл");
+            Style("AutoUpdate",check);
+            if(B("CheckUpdate").IsEnabled)B("CheckUpdate").Content=en?"Check now":"Проверить сейчас";
             B("Browse").Content=en?"Choose GIF…":"Выбрать GIF…";
             B("Reset").Content=en?"Restore ASCII":"Вернуть ASCII";
             B("Reset").IsEnabled=art!=null;
@@ -119,7 +132,7 @@ public sealed record Preferences(string Language, bool Animation,string? Artwork
                     if(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))!=art.Id)throw new IOException("GIF changed");
                     File.WriteAllBytes(Artwork.Local(art.Id),bytes);
                 }
-                Save(path,new(en?"en":"ru",motion,art?.Id));win.DialogResult=true;
+                Save(path,new(en?"en":"ru",motion,art?.Id,check));win.DialogResult=true;
             }
             catch(Exception e){MessageBox.Show(win,e.Message,"RouteScope");}
         };

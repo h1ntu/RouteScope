@@ -62,17 +62,19 @@ class StagingTest(unittest.TestCase):
         self.stage()
         expected = {"TunnelLab.exe", "LICENSE", "LICENSE-SilentBless.txt", "THIRD_PARTY_NOTICES.md",
                     "LICENSE-SOURCES.json", "SHA256SUMS.txt", *release.WEB_NAMES, *release.PACK_FILES}
-        self.assertEqual({p.name for p in self.out.iterdir()}, expected)
+        self.assertEqual({p.name for p in self.out.iterdir()}, {"TunnelLab.exe", "Documents"})
+        docs = self.out / "Documents"
+        self.assertEqual({p.name for p in docs.iterdir()}, expected - {"TunnelLab.exe"})
         self.assertEqual((self.out / "TunnelLab.exe").read_bytes(), self.dummy)
-        self.assertEqual((self.out / "LICENSE-SilentBless.txt").read_bytes(), (self.root / "src/LICENSE.txt").read_bytes())
-        self.assertEqual((self.out / "LICENSE").read_bytes(), (self.root / "LICENSE").read_bytes())
-        sums = (self.out / "SHA256SUMS.txt").read_text().splitlines()
+        self.assertEqual((docs / "LICENSE-SilentBless.txt").read_bytes(), (self.root / "src/LICENSE.txt").read_bytes())
+        self.assertEqual((docs / "LICENSE").read_bytes(), (self.root / "LICENSE").read_bytes())
+        sums = (docs / "SHA256SUMS.txt").read_text().splitlines()
         hashed = {name: h for h, name in (line.split("  ", 1) for line in sums)}
         self.assertEqual(len(sums), len(expected) - 1)
-        self.assertEqual(set(hashed), expected - {"SHA256SUMS.txt"})
+        self.assertEqual(set(hashed), {"TunnelLab.exe"} | {"Documents/" + name for name in expected - {"SHA256SUMS.txt", "TunnelLab.exe"}})
         for name, h in hashed.items():
             self.assertEqual(h, hashlib.sha256((self.out / name).read_bytes()).hexdigest())
-        origins = json.loads((self.out / "LICENSE-SOURCES.json").read_text())
+        origins = json.loads((docs / "LICENSE-SOURCES.json").read_text())
         self.assertEqual(len(origins), len(release.WEB_NAMES) + len(release.PACK_FILES))
         self.assertEqual(origins["LICENSE-NativeAOT.txt"]["package"], release.PACKS["aot"][1])
 

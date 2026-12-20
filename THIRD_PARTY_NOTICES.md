@@ -6,6 +6,8 @@
 
 ## Windows x64 ZIP
 
+Начиная с 3.2.1 все документы ниже находятся в папке `Documents/` рядом с EXE. / From 3.2.1 onward, all documents listed below are in `Documents/` beside the executable.
+
 | Что входит / Component | Лицензии и уведомления в архиве / ZIP files |
 | --- | --- |
 | RouteScope | `LICENSE` |

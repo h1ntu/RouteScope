@@ -16,14 +16,43 @@ internal static class Checks
         Console.WriteLine("OK "+title);passed++;
     }
 
+    static async Task UpdateChecks(string temp)
+    {
+        byte[] content=Encoding.UTF8.GetBytes("test archive");
+        string digest=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(content));
+        string name="RouteScope-v3.3.0-win-x64.zip";
+        var asset=new { name, size=content.Length,digest="sha256:"+digest,
+            browser_download_url="https://github.com/h1ntu/RouteScope/releases/download/v3.3.0/"+name };
+        string json=JsonSerializer.Serialize(new{draft=false,prerelease=false,tag_name="v3.3.0",assets=new[]{asset}});
+        var release=Updates.Parse(json,new Version(3,2,1))!;
+        Check(release.Name==name && Updates.Parse(json,new Version(3,3,0))==null,"stable update only");
+        Check(Updates.Parse(json.Replace("false","true"),new Version(1,0))==null,"ignore draft");
+        foreach(var bad in new[]{json.Replace("github.com","example.org"),json.Replace("sha256:","md5:")}){
+            try{Updates.Parse(bad,new Version(1,0));throw new Exception("accepted wrong release");}
+            catch(InvalidDataException){Check(true,"invalid release rejected");}
+        }
+        var file=Path.Combine(temp,"update.zip");
+        await Updates.SaveChecked(new MemoryStream(content),file,release,default);
+        Check(File.ReadAllBytes(file).SequenceEqual(content),"verified update saved");
+        foreach(var bad in new[]{new byte[content.Length],new byte[1],new byte[content.Length+1]}){
+            try{await Updates.SaveChecked(new MemoryStream(bad),file,release,default);throw new Exception("bad bytes accepted");}
+            catch(InvalidDataException){Check(File.ReadAllBytes(file).SequenceEqual(content)&&!Directory.EnumerateFiles(temp,"*.part").Any(),"failed download preserves previous ZIP");}
+        }
+    }
+
     static void AdminResultContract()
     {
         // Invalid shapes only: no system operation, elevation or file path is used.
         foreach(var a in new[]{Array.Empty<string>(),new[]{"--component-admin"},new[]{"--other","status"},
-            new[]{"--component-admin","unknown"},new[]{"--component-admin","status","extra"},
+            new[]{"--component-admin","status"},new[]{"--component-admin","cleanup"},new[]{"--component-admin","unknown"},new[]{"--component-admin","status","extra"},
             new[]{"--component-admin","status","--result","unused.txt"}})
             Check(ComponentAdmin.Run(a)==2,"invalid admin arguments are rejected");
-        foreach(int code in new[]{0,2,3,4,255})
+        foreach(var (error,expected) in new (Exception,int)[]{
+            (new HandlerConflict("private"),10),(new UnauthorizedAccessException(),11),
+            (new System.Resources.MissingManifestResourceException(),12),(new UnsafeComponentPath("private"),13),
+            (new IOException(),14),(new InvalidOperationException(),4)})
+            Check(ComponentAdmin.ErrorCode(error)==expected && !AdminRunner.Result(expected).Output.Contains("private"),"safe diagnostic "+expected);
+        foreach(int code in new[]{0,2,3,4,10,11,12,13,14,255})
         {
             var result=AdminRunner.Result(code);
             Check(result.Code==(code==255?4:code) && (result.Output.Length==0)==(code==0),"bounded local admin result: "+code);
@@ -347,6 +376,14 @@ internal static class Checks
         {
             ui=new Dashboard(history,cfgPath,RouteAdmin.LoadOrDefault,admin);
             var win=ui.Win;
+            var settings=Preferences.Dialog(null,Path.Combine(temp,"settings.json"));
+            var auto=(Button)settings.FindName("AutoUpdate");
+            Check(auto.Content.ToString()!.Contains("выкл"),"automatic update check defaults off");
+            auto.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Check(auto.Content.ToString()!.Contains("вкл") && !Preferences.Current.CheckOnStartup,"pending update preference stays local");
+            ((Button)settings.FindName("En")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Check(((Button)settings.FindName("CheckUpdate")).Content.ToString()=="Check now","update button translated");
+            settings.Close();
             void Click(string id)=>((Button)win.FindName(id)).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             string Text(string id)=>((TextBlock)win.FindName(id)).Text;
             string Btn(string id)=>((Button)win.FindName(id)).Content?.ToString()??"";
@@ -425,6 +462,7 @@ internal static class Checks
         var temp=Directory.CreateTempSubdirectory("TunnelLab-test-").FullName;
         try
         {
+            UpdateChecks(temp).GetAwaiter().GetResult();
             AdminResultContract();
             ReportLabel(temp);
             CatalogAndArgs();

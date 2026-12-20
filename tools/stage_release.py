@@ -115,16 +115,18 @@ def stage(build, out, cache=None, *, root=ROOT):
         stage_dir.mkdir()
         app = stage_dir / "TunnelLab.exe"
         shutil.copyfile(build / "app/TunnelLab.exe", app)
+        docs = stage_dir / "Documents"
+        docs.mkdir()
         for name, data in payload.items():
-            (stage_dir / name).write_bytes(data)
+            (docs / name).write_bytes(data)
         lines = []
-        for p in sorted(stage_dir.iterdir(), key=lambda item: item.name):
+        for p in [app, *sorted(docs.iterdir())]:
             h = hashlib.sha256()
             with p.open("rb") as f:
                 for block in iter(lambda: f.read(1048576), b""):
                     h.update(block)
-            lines.append(f"{h.hexdigest()}  {p.name}\n")
-        (stage_dir / "SHA256SUMS.txt").write_bytes("".join(lines).encode("ascii"))
+            lines.append(f"{h.hexdigest()}  {p.relative_to(stage_dir).as_posix()}\n")
+        (docs / "SHA256SUMS.txt").write_bytes("".join(lines).encode("ascii"))
         stage_dir.rename(out)
 
 

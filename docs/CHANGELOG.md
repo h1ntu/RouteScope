@@ -1,3 +1,9 @@
+# RouteScope 3.2.1
+
+- Проверка обновлений в настройках, ручное скачивание ZIP с проверкой SHA-256.
+- Документы собраны в папку Documents. Интерфейс различает конфликты, ошибки прав, отсутствие компонента, небезопасный путь и ошибки файлов. Удалены лишние административные команды.
+- Settings now offers update checks and verified ZIP downloads. Notices are grouped under Documents. Administrative errors have specific messages and unused commands were removed.
+
 # RouteScope v3.2.0
 
 - Переход на .NET 10.0.16. Выбор профиля ограничен настроенными папками. Добавлены предупреждения об античите и системной области действия IFEO.

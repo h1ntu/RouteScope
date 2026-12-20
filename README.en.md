@@ -4,7 +4,7 @@
 
 <h1 align="center">RouteScope</h1>
 <p align="center">STALZONE tunnel measurements and route selection for Steam and EXBO</p>
-<p align="center"><a href="README.md">Русский</a> · <b>English</b> · <a href="docs/CHANGELOG.md">v3.2.0</a></p>
+<p align="center"><a href="README.md">Русский</a> · <b>English</b> · <a href="docs/CHANGELOG.md">v3.2.1</a></p>
 <p align="center"><b>Windows x64</b> · .NET 10 · WPF · <a href="LICENSE">MIT</a></p>
 
 [Windows builds](https://github.com/h1ntu/RouteScope/actions/workflows/windows.yml) · [Code signing policy](docs/CODE_SIGNING.md) · Version 3.2.0 is unsigned.
@@ -22,6 +22,14 @@ RouteScope compares tunnel latency, jitter and failed probes. Select a row to in
 **EXBO and anti-cheat.** We have not verified EXBO’s position on RouteScope or compatibility with Easy Anti-Cheat (EAC). We cannot rule out a blocked launch or account restrictions, including a ban. If you are unsure, use measurements alone and leave the launch component uninstalled.
 
 **Other games and antivirus software.** Windows IFEO applies to every `start_protected_game.exe` on this computer, including other games. Even when the arguments are passed through unchanged, the helper participates in startup. Its interaction with other games’ anti-cheat systems has not been tested. Antivirus software may warn, block or quarantine it. Do not disable protection. Remove the component via **Route → Remove component** before deleting RouteScope.
+
+## Updates in 3.2.1
+
+Open **Settings → Check now** to check the latest stable release on GitHub. **Startup check** is off by default. Enable it and save to check when the desktop window opens. GitHub receives the request and your network address. No account is required. The optional game launch component does not check for updates.
+
+Downloads require confirmation. Choose where to save the ZIP. RouteScope verifies the size and SHA-256 supplied by GitHub before saving. This is an integrity check, not a publisher signature. Close RouteScope and extract the archive manually. Keep the **Documents** folder with the executable. It contains licenses, notices and checksums relative to the ZIP root.
+
+[Launch component design](docs/LAUNCH.md)
 
 ## Download
 
