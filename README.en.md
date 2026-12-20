@@ -7,6 +7,8 @@
 <p align="center"><a href="README.md">Русский</a> · <b>English</b> · <a href="CHANGELOG.md">v3.1.5</a></p>
 <p align="center"><b>Windows x64</b> · .NET 8 · WPF · <a href="LICENSE">MIT</a></p>
 
+[Windows builds](https://github.com/h1ntu/RouteScope/actions/workflows/windows.yml) · [Code signing policy](CODE_SIGNING.md) · Version 3.1.5 is unsigned.
+
 RouteScope is an independently maintained fork of [STALZONE Tunnel Switcher](https://github.com/SilentBless/stalzone-tunnel-switcher) by **SilentBless**. It runs without installing the original application.
 
 RouteScope compares tunnel latency, jitter and failed probes. Select a row to inspect the response times, then check the game log to see which node the client actually used.
@@ -58,6 +60,8 @@ Keep private logs and configuration files out of public issues. Redact personal 
 The project uses .NET 8 on Windows x64. The desktop UI is in [src](src), shared models in [Shared](Shared), the separate launch component in [launcher](launcher) and checks in [tests](tests).
 
 ### Building from source
+
+GitHub Actions builds pushes to `main`, pull requests targeting it and `v*` tags. For a manual build, select **Actions → Windows build → Run workflow**. Test ZIPs include `SHA256SUMS.txt` and expire after 7 days. Releases are published separately.
 
 Use Windows x64, PowerShell 7, the .NET 8 SDK and Visual Studio C++ desktop build tools with a Windows SDK. The first build may need NuGet access to restore NativeAOT packages.
 

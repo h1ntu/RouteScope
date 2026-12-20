@@ -7,6 +7,8 @@
 <p align="center"><b>Русский</b> · <a href="README.en.md">English</a> · <a href="CHANGELOG.md">v3.1.5</a></p>
 <p align="center"><b>Windows x64</b> · .NET 8 · WPF · <a href="LICENSE">MIT</a></p>
 
+[Сборки Windows](https://github.com/h1ntu/RouteScope/actions/workflows/windows.yml) · [Code signing policy](CODE_SIGNING.md) · Версия 3.1.5 без цифровой подписи.
+
 RouteScope — самостоятельный форк [STALZONE Tunnel Switcher](https://github.com/SilentBless/stalzone-tunnel-switcher) от **SilentBless**. Для работы RouteScope устанавливать оригинальную программу не требуется.
 
 RouteScope помогает выбрать маршрут с предсказуемой задержкой. Программа сравнивает узлы, показывает скачки RTT и долю неудачных проб. После запуска игры можно сверить выбранный маршрут с подключением из журнала клиента.
@@ -81,6 +83,8 @@ RouteScope сохраняет прежнее имя исполняемого ф�
 | [tests](tests) | Проверки проекта |
 
 ### Сборка из исходников
+
+GitHub Actions запускает сборку для изменений в `main`, пул-реквестов в эту ветку и тегов `v*`. Для ручного запуска выберите **Actions → Windows build → Run workflow**. Тестовые ZIP с файлом `SHA256SUMS.txt` доступны 7 дней. Публикация релиза выполняется отдельно.
 
 Понадобятся Windows x64, PowerShell 7, .NET 8 SDK и инструменты Visual Studio для разработки классических приложений на C++ с Windows SDK. Первый запуск может потребовать доступа к NuGet для восстановления пакетов NativeAOT.
 
