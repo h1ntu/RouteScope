@@ -1,0 +1,85 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install .NET 8
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build and test
+        shell: pwsh
+        run: |
+          dotnet --version
+          ./build.ps1
+
+      - name: Stage unsigned package
+        shell: pwsh
+        run: |
+          $roots = @(Get-ChildItem artifacts -Directory)
+          if ($roots.Count -ne 1) { throw 'Expected exactly one build' }
+          $app = Join-Path $roots[0].FullName 'app/TunnelLab.exe'
+          $version = ([xml](Get-Content src/TunnelLab.csproj -Raw)).Project.PropertyGroup.Version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
+            throw 'Tag and project version differ'
+          }
+          $output = New-Item -ItemType Directory -Path dist
+          Copy-Item -LiteralPath $app, 'LICENSE', 'THIRD_PARTY_NOTICES.md' -Destination $output
+          Copy-Item -LiteralPath 'src/LICENSE.txt' -Destination 'dist/LICENSE-SilentBless.txt'
+          $assets = Get-Content (Join-Path $roots[0].FullName 'build/obj/TunnelLab/project.assets.json') -Raw |
+            ConvertFrom-Json -AsHashtable
+          function Get-RuntimePack([string]$name) {
+            $dep = $assets.project.frameworks.Values.downloadDependencies | Where-Object name -eq $name
+            if ($dep.version -notmatch '^\[([0-9.]+),') { throw "Missing runtime version for $name" }
+            foreach ($folder in $assets.packageFolders.Keys) {
+              $path = Join-Path $folder "$name/$($Matches[1])"
+              if (Test-Path -LiteralPath $path) { return $path }
+            }
+            throw "Could not locate $name"
+          }
+          $runtime = Get-RuntimePack 'Microsoft.NETCore.App.Runtime.win-x64'
+          $desktop = Get-RuntimePack 'Microsoft.WindowsDesktop.App.Runtime.win-x64'
+          Copy-Item "$runtime/LICENSE.TXT" 'dist/LICENSE-Runtime.txt'
+          Copy-Item "$runtime/THIRD-PARTY-NOTICES.TXT" dist
+          Copy-Item "$desktop/LICENSE" 'dist/LICENSE-Desktop.txt'
+          Get-ChildItem dist -File | Sort-Object Name | ForEach-Object {
+            '{0}  {1}' -f (Get-FileHash $_.FullName).Hash.ToLowerInvariant(), $_.Name
+          } | Set-Content 'dist/SHA256SUMS.txt' -Encoding ascii
+          "name=RouteScope-v$version-win-x64-$($env:GITHUB_SHA.Substring(0,7))" >> $env:GITHUB_OUTPUT
+        id: package
+
+      - name: Upload Windows ZIP
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
