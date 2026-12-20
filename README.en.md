@@ -47,7 +47,7 @@ Steam and EXBO have separate profiles. Manual mode uses one node. Automatic mode
 > [!IMPORTANT]
 > The optional launch component changes a Windows IFEO system setting and requires administrator approval. The setting persists after the window closes. Another launch handler may cause a conflict. Before deleting the app, use **Route → Remove component**. Turning a profile off does not uninstall the component.
 
-The Windows setting is keyed by executable name, not by folder. In this source revision a route is applied only if one configured path matches. This does not narrow the scope of the Windows setting itself or update older release ZIPs.
+Windows selects this handler by executable name, not by folder. While installed, it can also be invoked when another application with the same filename starts. This source revision leaves arguments unchanged for an unmatched or ambiguous path; compatibility with other games has not been tested. If you only need measurements, remove the component from the Route menu. Older release ZIPs have not been updated.
 
 **Check connection** reads the game log. A matching address confirms the endpoint for that connection, but cannot establish why it was chosen.
 
