@@ -1,5 +1,4 @@
 using System.IO;
-using System.IO.Compression;
 using System.Reflection;
 
 namespace TunnelLab;
@@ -20,20 +19,12 @@ public static class HelperSource
         return ms.ToArray();
     }
 
-    public static byte[] ReadFromFile(string path)
+    // Installation accepts only the nonempty component shipped in this assembly.
+    public static byte[] ReadForInstall()
     {
-        if(!File.Exists(path))throw new FileNotFoundException("Не найден компонент запуска TunnelLabLauncher.exe.",path);
-        return File.ReadAllBytes(path);
-    }
-
-    // Picks the embedded helper; falls back to the file beside the application during development.
-    public static byte[] ReadForInstall(string? overridePath=null)
-    {
-        if(overridePath!=null)return ReadFromFile(overridePath);
-        byte[]? embedded=TryReadEmbedded();
-        if(embedded!=null && embedded.Length>0)return embedded;
-        string beside=Path.Combine(AppContext.BaseDirectory,LauncherPaths.HelperPath.Split('\\')[^1]);
-        if(File.Exists(beside))return ReadFromFile(beside);
-        throw new FileNotFoundException("Компонент запуска не найден в сборке. Переустановите Tunnel Lab.");
+        var embedded=TryReadEmbedded();
+        if(embedded is not { Length: >0 })
+            throw new FileNotFoundException("Встроенный компонент запуска отсутствует. Установка отменена.");
+        return embedded;
     }
 }

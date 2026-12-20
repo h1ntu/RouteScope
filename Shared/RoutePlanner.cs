@@ -22,21 +22,17 @@ public static class RoutePlanner
             p!=null && !string.IsNullOrWhiteSpace(p.Game) &&
             string.Equals(Path.GetFullPath(Path.Combine(p.Game!,Ifeo.TargetExe)),full,StringComparison.OrdinalIgnoreCase);
         bool steam=Matches(cfg.Steam),exbo=Matches(cfg.Exbo);
-        if(steam)return "Steam";
-        if(exbo)return "EXBO";
-        return "generic";
+        if(steam==exbo)return "generic"; // neither or both: no single configured owner
+        return steam?"Steam":"EXBO";
     }
 
-    // For an unrecognized game path only an unambiguous single active profile is used.
+    // A profile is never inferred from which modes happen to be enabled.
     public static LauncherProfile? ProfileFor(LauncherConfig cfg,string platform)=>platform switch
     {
         "Steam"=>cfg.Steam,
         "EXBO"=>cfg.Exbo,
-        _=>AmbiguousGeneric(cfg)?null:(cfg.Steam.Mode!="off"?cfg.Steam:cfg.Exbo.Mode!="off"?cfg.Exbo:cfg.Steam)
+        _=>null
     };
-
-    public static bool AmbiguousGeneric(LauncherConfig cfg)=>
-        cfg.Steam.Mode!="off" && cfg.Exbo.Mode!="off";
 
     // Probes candidate nodes for the current launch and returns the best responding one.
     public static Func<Node[],int,TimeSpan,CancellationToken,Task<(RouteCandidate? Best,ProbeStat? Stat,string Report)>> LiveProbe
@@ -48,9 +44,9 @@ public static class RoutePlanner
     public static async Task<LaunchDecision> Decide(LauncherConfig cfg,string targetExe,string[] originalArgs,CancellationToken cancel,Action<string>? progress=null)
     {
         string platform=PlatformFor(cfg,targetExe);
-        if(platform=="generic" && AmbiguousGeneric(cfg))
-            return new(platform,"off",null,"off",originalArgs,"Папка игры не распознана, а активны оба профиля (Steam и EXBO). Укажите папку игры в Tunnel Lab. Запуск без переопределения.");
-        var profile=ProfileFor(cfg,platform)??new LauncherProfile();
+        var profile=ProfileFor(cfg,platform);
+        if(profile==null)
+            return new(platform,"off",null,"off",originalArgs,"Нет однозначного совпадения с папкой профиля. Исходные параметры сохранены.");
         string mode=profile.Mode??"off";
         string region=RouteArgs.ValidRegion(profile.Region)?profile.Region:"ru";
         if(mode=="off" || !RouteArgs.ValidRegion(region))
