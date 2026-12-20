@@ -16,6 +16,49 @@ internal static class Checks
         Console.WriteLine("OK "+title);passed++;
     }
 
+    static void AdminResultContract()
+    {
+        // Invalid shapes only: no system operation, elevation or file path is used.
+        foreach(var a in new[]{Array.Empty<string>(),new[]{"--component-admin"},new[]{"--other","status"},
+            new[]{"--component-admin","unknown"},new[]{"--component-admin","status","extra"}})
+            Check(ComponentAdmin.Run(a)==2,"invalid admin arguments are rejected");
+        foreach(int code in new[]{0,2,3,4,255})
+        {
+            var result=AdminRunner.Result(code);
+            Check(result.Code==(code==255?4:code) && (result.Output.Length==0)==(code==0),"bounded local admin result: "+code);
+        }
+    }
+
+    static void ReportLabel(string temp)
+    {
+        var saved=Preferences.Current;
+        var prefs=Path.Combine(temp,"report-test-prefs.json");
+        try
+        {
+            var at=DateTimeOffset.UtcNow;
+            const string label="Серия <A> & B \"цитата\"";
+            var sample=new Sample(at,3,2,false,"");
+            var run=new Run(at,"fixture",1,label,new[]{new Route(new Node("Demo","One","192.0.2.1:1"),new(){sample})});
+            foreach(string language in new[]{"ru","en"})
+            {
+                Preferences.Save(prefs,new Preferences(language,false));
+                var dir=Path.Combine(temp,"label-"+language);
+                Files.Export(run,dir);
+                var html=File.ReadAllText(Path.Combine(dir,language=="en"?"Report.html":"Отчёт.html"));
+                const string open="<script type=\"application/json\" id=\"payload\">";
+                int i=html.IndexOf(open,StringComparison.Ordinal);
+                Check(i>=0,"report has inert JSON container: "+language);
+                i+=open.Length;
+                int j=html.IndexOf("</script>",i,StringComparison.Ordinal);
+                string json=html[i..j];
+                using var doc=JsonDocument.Parse(json);
+                Check(!json.Contains('<') && !json.Contains('>') && !json.Contains('&') && doc.RootElement.GetProperty("Label").GetString()==label,
+                    "display label escaped for embedding and round-trips: "+language);
+            }
+        }
+        finally{Preferences.Save(prefs,saved);}
+    }
+
     static void CatalogAndArgs()
     {
         var sample=Encoding.UTF8.GetBytes("{\"mode\":\"roxy\",\"pools\":[{\"name\":\"MSK1\",\"tunnels\":[{\"name\":\"MSK1-2\",\"address\":\"85.119.149.8:29450\"}]}]}");
@@ -381,6 +424,8 @@ internal static class Checks
         var temp=Directory.CreateTempSubdirectory("TunnelLab-test-").FullName;
         try
         {
+            AdminResultContract();
+            ReportLabel(temp);
             CatalogAndArgs();
             ConfigRoundTrip(temp);
             Logging(temp);

@@ -45,6 +45,8 @@ public static class Program
         }
         catch(Exception ex)
         {
+            // An unexpected admin error must not create a diagnostic in the caller's working directory.
+            if(args.Length>0 && args[0]=="--component-admin")return 4;
             if(args.Length==0)MessageBox.Show(ex.Message,"RouteScope");
             else File.WriteAllText("lab-error.txt",ex.ToString());
             return 1;

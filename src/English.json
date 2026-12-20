@@ -1,5 +1,7 @@
 {
   "Настройки": "Settings",
+  "Некорректные параметры команды.": "Invalid command arguments.",
+  "Операция не выполнена. Проверьте состояние компонента в разделе «Маршрут».": "Operation failed. Check the component status in Route.",
   "Компонент запуска установлен.": "Launch component installed.",
   "Компонент запуска не установлен.": "Launch component not installed.",
   "Требуется переустановка: файл компонента запуска не найден.": "Reinstallation required. Launch component missing.",

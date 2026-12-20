@@ -280,79 +280,69 @@ public static class AdminRunner
 {
     public static async Task<(int Code,string Output)> Run(string action)
     {
-        string resultFile=Path.Combine(Path.GetTempPath(),"tl-admin-"+Guid.NewGuid().ToString("N")+".txt");
+        if(!ComponentAdmin.KnownAction(action))return Result(2);
         var psi=new ProcessStartInfo(Environment.ProcessPath!)
         {
             UseShellExecute=true,Verb="runas",WorkingDirectory=AppContext.BaseDirectory
         };
         psi.ArgumentList.Add("--component-admin");
         psi.ArgumentList.Add(action);
-        psi.ArgumentList.Add("--result");
-        psi.ArgumentList.Add(resultFile);
         try
         {
             using var proc=Process.Start(psi)??throw new IOException("Не удалось открыть запрос прав Windows.");
             await proc.WaitForExitAsync().ConfigureAwait(false);
-            string text=File.Exists(resultFile)?File.ReadAllText(resultFile):"";
-            try{File.Delete(resultFile);}catch(IOException){}catch(UnauthorizedAccessException){}
-            return(proc.ExitCode,text.Trim());
+            return Result(proc.ExitCode);
         }
         catch(System.ComponentModel.Win32Exception e) when(e.NativeErrorCode==1223)
         {
-            return(3,"Запрос прав администратора отменён.");
+            return Result(3);
         }
     }
+    // Status text is produced in the caller. No elevated process chooses or writes a result file.
+    internal static (int Code,string Output) Result(int code)=>code switch
+    {
+        0=>(0,""),
+        2=>(2,Preferences.T("Некорректные параметры команды.")),
+        3=>(3,Preferences.T("Запрос прав администратора отменён.")),
+        _=>(4,Preferences.T("Операция не выполнена. Проверьте состояние компонента в разделе «Маршрут»."))
+    };
+
 }
 
 public static class ComponentAdmin
 {
+    internal static bool KnownAction(string action)=>action is "status" or "install" or "uninstall" or "cleanup";
+
     public static int Run(string[] args)
     {
-        string? result=null;
-        for(int i=0;i<args.Length-1;i++)if(args[i]=="--result")result=args[i+1];
-        void Write(string text){if(result!=null)try{File.WriteAllText(result,text);}catch(IOException){}catch(UnauthorizedAccessException){}}
+        // Reject extra arguments (including legacy result-file requests) before touching system state.
+        if(args.Length!=2 || args[0]!="--component-admin" || !KnownAction(args[1]))return 2;
         try
         {
-            if(args.Length<2){Write("Не указано действие.");return 2;}
             var store=new RegistryIfeoStore();
             switch(args[1])
             {
                 case "status":
-                {
-                    var st=ComponentInstaller.Status(store,null,HelperSource.TryReadEmbedded());
-                    int rules=ComponentInstaller.CountLegacyFirewallRules();
-                    Write(st.Text+(rules>0?$" Найдены старые правила фильтра Tunnel Lab: {rules}.":""));
+                    ComponentInstaller.Status(store,null,HelperSource.TryReadEmbedded());
+                    ComponentInstaller.CountLegacyFirewallRules();
                     return 0;
-                }
                 case "install":
-                {
-                    byte[] bytes=HelperSource.ReadForInstall();
-                    var status=ComponentInstaller.Install(bytes,store,secureAcl:true);
-                    int cleaned=ComponentInstaller.RemoveLegacyFirewallRules();
-                    Write(status.Text+(cleaned>0?$" Удалены старые правила фильтра: {cleaned}.":""));
+                    ComponentInstaller.Install(HelperSource.ReadForInstall(),store,secureAcl:true);
+                    ComponentInstaller.RemoveLegacyFirewallRules();
                     return 0;
-                }
                 case "uninstall":
-                {
-                    var status=ComponentInstaller.Uninstall(store,secureAcl:true);
-                    int cleaned=ComponentInstaller.RemoveLegacyFirewallRules();
-                    Write(status.Text+(cleaned>0?$" Удалены старые правила фильтра: {cleaned}.":""));
+                    ComponentInstaller.Uninstall(store,secureAcl:true);
+                    ComponentInstaller.RemoveLegacyFirewallRules();
                     return 0;
-                }
                 case "cleanup":
-                {
-                    int cleaned=ComponentInstaller.RemoveLegacyFirewallRules();
-                    Write("Удалены старые правила фильтра Tunnel Lab: "+cleaned+".");
+                    ComponentInstaller.RemoveLegacyFirewallRules();
                     return 0;
-                }
                 default:
-                    Write("Неизвестное действие: "+args[1]);
                     return 2;
             }
         }
         catch(Exception e) when(e is IOException or UnauthorizedAccessException or InvalidOperationException or System.Security.SecurityException or ArgumentException)
         {
-            Write(e.Message);
             return 4;
         }
     }
