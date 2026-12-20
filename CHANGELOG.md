@@ -1,3 +1,8 @@
+# RouteScope v3.1.4
+
+- Эффект замены символов в заголовках и подписях при движении мыши в режиме ASCII.
+- Temporary glyph substitutions on hover in ASCII mode. Measured values remain readable.
+
 # RouteScope v3.1.3
 
 - Символы следуют за движением мыши и постепенно возвращаются на место после остановки курсора.

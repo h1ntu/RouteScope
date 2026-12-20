@@ -163,9 +163,13 @@ public sealed class AsciiField : FrameworkElement
             if(flow.LengthSquared>.00001){
                 displaced=true;
                 double strength=flow.Length;
-                // Vary the drag across rows and columns to break the rigid grid.
-                x+=flow.X*(21+11*Math.Sin(y*.127))+flow.Y*10*Math.Cos(y*.091);
-                y+=flow.Y*(16+7*Math.Sin(x*.087))+flow.X*7*Math.Sin(x*.068);
+                // Decode the stroke from dense symbols back to the original glyph.
+                if(strength>.085){
+                    string set=strength>.48?"#@%MH":strength>.23?"|[]+x=":";:.~-/";
+                    ch=set[((int)(time*14)+ix*7+iy*13+ch)%set.Length];
+                }
+                x+=flow.X*5;
+                y+=flow.Y*4;
                 light+=(int)(ceiling*strength*.62);
             }
         }

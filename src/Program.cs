@@ -117,11 +117,12 @@ public sealed partial class Dashboard
         WindowBounds.Attach(Win);
         var background=new AsciiField(Win,Get<DockPanel>("Hero"));
         Get<Grid>("Stage").Children.Insert(0,background);
+        var glyphs=new GlyphTrail(Win,Get<Grid>("Stage"),Get<Grid>("Sheet"));
         B("Settings").Click+=(_,_)=>{
             if(busy || switching)return;
             var previous=Preferences.Current;
             if(Preferences.Dialog(Win,Preferences.Storage).ShowDialog()!=true)return;
-            if(previous.ArtworkId==Preferences.Current.ArtworkId && previous.Language==Preferences.Current.Language){background.SetMotion(Preferences.Current.Animation);return;}
+            if(previous.ArtworkId==Preferences.Current.ArtworkId && previous.Language==Preferences.Current.Language){background.SetMotion(Preferences.Current.Animation);glyphs.Clear();glyphs.Enabled=Preferences.Current.Animation;return;}
             Help.Reload();
             var next=new Dashboard(folder);
             next.Win.WindowStartupLocation=WindowStartupLocation.Manual;

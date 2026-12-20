@@ -172,7 +172,7 @@
    <Button x:Name="Report" Style="{StaticResource action}" Tag="M3,1.5 H10 L13,4.5 V14 H3 Z M6,11 V9 M8,11 V6 M10,11 V8" Content="Открыть отчёт" Margin="0,0,8,0" ToolTip="Интерактивный HTML с подробными графиками"/>
    <Button x:Name="Folder" Style="{StaticResource action}" Tag="M1,4 Q1,3 2,3 H6 L8,5 H14 Q15,5 15,6 V12 Q15,13 14,13 H2 Q1,13 1,12 Z" Content="CSV" ToolTip="Открыть папку этой серии с файлами CSV и JSON"/>
   </StackPanel>
-  <TextBlock FontSize="44" FontFamily="Cascadia Mono, Lucida Console" FontWeight="Normal" VerticalAlignment="Center" Text="RouteScope"/>
+  <TextBlock x:Name="Brand" FontSize="44" FontFamily="Cascadia Mono, Lucida Console" FontWeight="Normal" VerticalAlignment="Center" Text="RouteScope"/>
  </DockPanel>
  <Border Grid.Row="1" Style="{StaticResource panel}" Margin="0,6,0,0" Padding="14,9,14,10">
   <Grid>
