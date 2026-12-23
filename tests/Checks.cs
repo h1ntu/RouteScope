@@ -486,6 +486,7 @@ internal static partial class Checks
             Component(temp);
             LegacyRulesReadOnly();
             Routing(temp).GetAwaiter().GetResult();
+            EarlyProbeChecks().GetAwaiter().GetResult();
             CommandLine();
             EmbeddedHelper();
             AutoDetect(temp);

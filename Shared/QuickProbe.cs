@@ -95,60 +95,69 @@ public static class QuickProbe
 public static class AutoRoute
 {
     public const int MinimumReplies=3;
+    const double MaximumFailureRate=0.1;
 
     public static double Score(ProbeStat s)
     {
-        if(s==null || s.Good<MinimumReplies || s.P90==null || s.Median==null || s.LastLimited || s.FailRate>0.1)return double.PositiveInfinity;
+        if(s==null || s.Good<MinimumReplies || s.P90==null || s.Median==null || s.LastLimited || s.FailRate>MaximumFailureRate)return double.PositiveInfinity;
         // Compare in milliseconds. Prefer a narrow tail and consistent replies at similar RTT.
         return s.P90.Value + 0.5*(s.P90.Value-s.Median.Value) + s.Jitter
             + s.FailRate*QuickProbe.TimeoutMs + 100d*s.Limits/s.Total;
     }
 
-    // Probe every candidate in parallel rounds; each round sends one probe to every node.
-    // The winner is the node with the lowest stability cost; ties keep catalog order.
-    public static async Task<(RouteCandidate? Best,ProbeStat? Stat,string Report)> Pick(Node[] targets,int probes,TimeSpan budget,CancellationToken cancel,Action<string>? progress=null)
+    public static Task<(RouteCandidate? Best,ProbeStat? Stat,string Report)> Pick(
+        Node[] targets,int probes,TimeSpan budget,CancellationToken cancel,Action<string>? progress=null)
+        =>Pick(targets,probes,budget,cancel,
+            (node,ct)=>QuickProbe.One(node,TimeSpan.FromMilliseconds(QuickProbe.TimeoutMs),ct),progress);
+
+    // Probe the remaining candidates in parallel. Ties keep the original candidate order.
+    internal static async Task<(RouteCandidate? Best,ProbeStat? Stat,string Report)> Pick(
+        Node[] targets,int probes,TimeSpan budget,CancellationToken cancel,
+        Func<Node,CancellationToken,Task<ProbeReply?>> probe,Action<string>? progress)
     {
         if(targets.Length==0)return (null,null,"Нет узлов для опроса.");
         var since=Stopwatch.StartNew();
-        var buffers=targets.Select(_=>new List<ProbeReply>()).ToArray();
-        var totals=new int[targets.Length];
+        var candidates=targets.Select(node=>(Node:node,Replies:new List<ProbeReply>())).ToList();
         probes=Math.Clamp(probes,1,10);
+        int maxFailures=(int)Math.Floor(probes*MaximumFailureRate);
         int rounds=0;
         for(int round=0;round<probes;round++)
         {
             if(cancel.IsCancellationRequested)break;
-            var tasks=new Task[targets.Length];
-            for(int i=0;i<targets.Length;i++)
+            var tasks=new Task<ProbeReply?>[candidates.Count];
+            for(int i=0;i<candidates.Count;i++)
             {
-                int idx=i;
-                tasks[idx]=Task.Run(async()=>{
-                    var r=await QuickProbe.One(targets[idx],TimeSpan.FromMilliseconds(QuickProbe.TimeoutMs),cancel).ConfigureAwait(false);
-                    if(r!=null)lock(buffers[idx])buffers[idx].Add(r);
-                },cancel);
+                var node=candidates[i].Node;
+                tasks[i]=Task.Run(()=>probe(node,cancel),cancel);
             }
-            try{await Task.WhenAll(tasks).ConfigureAwait(false);}
-            catch(OperationCanceledException){}
+            ProbeReply?[] replies;
+            try{replies=await Task.WhenAll(tasks).ConfigureAwait(false);}
+            catch(OperationCanceledException) when(cancel.IsCancellationRequested){break;}
             if(cancel.IsCancellationRequested)break;
-            for(int i=0;i<targets.Length;i++)totals[i]=round+1;
             rounds=round+1;
-            if(round+1<probes && since.Elapsed<budget)
+            for(int i=replies.Length-1;i>=0;i--)
             {
-                try{await Task.Delay(100,cancel).ConfigureAwait(false);}catch(OperationCanceledException){break;}
+                var candidate=candidates[i];
+                if(replies[i] is {} reply)candidate.Replies.Add(reply);
+                // Even perfect replies in all remaining rounds cannot recover this candidate.
+                if(rounds-candidate.Replies.Count>maxFailures)candidates.RemoveAt(i);
             }
-            else if(since.Elapsed>=budget)break;
+            if(candidates.Count==0 || rounds==probes || since.Elapsed>=budget)break;
+            try{await Task.Delay(100,cancel).ConfigureAwait(false);}
+            catch(OperationCanceledException) when(cancel.IsCancellationRequested){break;}
         }
         if(cancel.IsCancellationRequested)return (null,null,"Проверка прервана.");
         RouteCandidate? best=null;
         ProbeStat? bestStat=null;
         double bestScore=double.PositiveInfinity;
-        for(int i=0;i<targets.Length;i++)
+        foreach(var (node,replies) in candidates)
         {
-            var stat=ProbeStat.From(buffers[i],Math.Max(1,totals[i]));
+            var stat=ProbeStat.From(replies,rounds);
             double score=Score(stat);
             if(score<bestScore)
             {
                 bestScore=score;
-                best=new RouteCandidate(targets[i].Group,targets[i].Name,targets[i].Address);
+                best=new RouteCandidate(node.Group,node.Name,node.Address);
                 bestStat=stat;
             }
         }
