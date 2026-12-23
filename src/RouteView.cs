@@ -266,31 +266,19 @@ public sealed partial class Dashboard
         try
         {
             var p=ActivePending();
-            DateTimeOffset? from=p.Started;
-            var log=LaunchLog.Last(Platform);
-            string? expected=GameLogCheck.ExpectedEndpoint(p);
             string? rows=p.CatalogRows;
             if(string.IsNullOrWhiteSpace(rows) && config.Measured.Count>0)
                 rows=System.Text.Json.JsonSerializer.Serialize(config.Measured.Select(x=>new Node(x.Group,x.Name,x.Address)).ToArray());
-            var copy=new LauncherProfile{Game=p.Game,Region=p.Region,Expected=p.Expected,CatalogRows=rows,Node=p.Node,Started=p.Started};
-            if(log!=null && (from==null || log.At>from))
-            {
-                from=log.At.AddSeconds(-5);
-                if(!string.IsNullOrEmpty(log.Address)){copy.Expected=log.Address;expected=log.Address;}
-                if(!string.IsNullOrEmpty(log.NodeName)&&string.IsNullOrEmpty(copy.CatalogRows)==false) { }
-            }
-            if(from==null)from=DateTimeOffset.Now.AddMinutes(-60);
+            var verification=GameLogCheck.Verify(p,Platform,LaunchLog.Last(Platform),rows);
             string prefix="";
-            if(log!=null)
+            if(verification.Launch is LaunchRecord log)
             {
                 string node=log.NodeName??Preferences.T("(без узла)");
                 prefix=(Preferences.English ? $"Launch: {log.At:dd MMM HH:mm:ss}   ·   {log.Platform}   ·   {node}   ·   " : $"Запуск через компонент: {log.At:dd.MM HH:mm:ss}   ·   {log.Platform}   ·   {node}   ·   ")+
                     (log.Mode=="off"?Preferences.T("выключен"):log.Mode=="auto"?Preferences.T("автовыбор"):Preferences.T("ручной"))+"   ·   "+log.Source+
                     (log.Median.HasValue?(Preferences.English ? $"   ·   median {log.Median:0.0} ms, P90 {log.P90:0.0} ms" : $"   ·   медиана {log.Median:0.0} мс, P90 {log.P90:0.0} мс"):$"   ·   {log.Note}")+"\n";
             }
-            else prefix=Preferences.T("Журнал компонента пуст: запусти игру после установки компонента.\n");
-            string result=prefix+GameLogCheck.Verify(copy,from);
-            SheetText(result,result.Contains("Маршрут отличается.")||result.Contains("не найдено")||result.Contains("нет данных"));
+            SheetText(verification.Summary+(prefix.Length>0?"\n"+prefix.TrimEnd():""),verification.Warning);
         }
         catch(Exception e){SheetText(e.Message,true);}
     }
@@ -447,7 +435,8 @@ public sealed partial class Dashboard
             T("HelperInfo").Text=ambiguous
                 ?(Preferences.English?"Select the game folder for this profile. Unmatched games keep their original arguments.":"Укажи папку игры для этого профиля. При несовпадении пути параметры запуска останутся без изменений.")
                 :(Preferences.English?"Manual pins one node. My nodes limits auto selection to up to 12 tunnels. Clear the list to use measurements and the catalog. Changes apply at the next launch.":"Ручной режим закрепляет один узел. В «Мои узлы» отметь до 12 туннелей для автовыбора. Очисти список, чтобы использовать замер и каталог. Настройки применятся при следующем запуске.");
-            B("Verify").ToolTip=Preferences.T("Сравнить фактический адрес из журнала игры с последним сохранённым выбором.");
+            B("Verify").ToolTip=Preferences.English?"Show the actual connection and the route applied to that launch.":
+                "Показать фактическое подключение и маршрут, применённый при этом запуске.";
             B("ApplyRoute").IsEnabled=true;
             int legacy=ComponentInstaller.CountLegacyFirewallRules();
             string legacyText=legacy>0?(Preferences.English ? $" Legacy Tunnel Lab filter rules: {legacy}. These are removed during installation." : $" Найдено старых правил фильтра Tunnel Lab: {legacy}. Они удаляются при установке компонента."):"";

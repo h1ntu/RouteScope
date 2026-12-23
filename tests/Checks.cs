@@ -7,7 +7,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 
-internal static class Checks
+internal static partial class Checks
 {
     static int passed;
     static void Check(bool good,string title)
@@ -155,31 +155,6 @@ internal static class Checks
         var other=new LaunchRecord{At=DateTimeOffset.Now.AddSeconds(1),Target=@"D:\stalcraft\start_protected_game.exe",Platform="EXBO",Mode="off",Source="off",Pid=2};
         LaunchLog.Append(other,log);
         Check(LaunchLog.Last("Steam",log)?.Platform=="Steam"&&LaunchLog.Last("EXBO",log)?.Mode=="off","last record filtered by platform");
-    }
-
-    static void LogCheck(string temp)
-    {
-        string tempGame=Path.Combine(temp,"game");
-        Directory.CreateDirectory(tempGame);
-        var dir=Directory.CreateDirectory(Path.Combine(tempGame,"logs"));
-        string now=DateTime.Now.ToString("[yyyy-MM-dd HH:mm:ss]");
-        string addr="85.119.149.8:29450";
-        string file=Path.Combine(dir.FullName,"client-5.log");
-        File.WriteAllText(file,now+" [main/INFO] started with: -Droxy_address_override.ru=85.119.149.8:29450\n"+
-            now+" [connect/INFO] Selected override tunnel entrypoint: 85.119.149.8:29450 (roxy: Some(\"Override\"))\n"+
-            now+" [connect/INFO] Connecting to backend 85.119.149.8:29450\n"+
-            now+" [protos-io 85.119.149.8:29450/INFO] Protos connection 1 established (encrypted)");
-        string boot=DateTimeOffset.Now.ToString("[yyyy-MM-ddTHH:mm:ss.fffzzz]")+" INFO: Launching native game via Easy Anti-Cheat bootstrapper: C:\\steamapps\\common\\STALZONE\\start_protected_game.exe -Djava.library.path=bin_ru/win64/java/bin -Droxy_address_override.ru=85.119.149.8:29450";
-        File.WriteAllText(Path.Combine(tempGame,"sclauncher.log"),boot);
-        var profile=new LauncherProfile{Game=tempGame,Started=DateTimeOffset.Now.AddMinutes(-1),Mode="manual",Node=new RouteCandidate("MSK1","MSK1-2",addr),Expected=addr,CatalogRows=JsonSerializer.Serialize(new[]{new Node("MSK1","MSK1-2",addr)})};
-        var verify=GameLogCheck.Verify(profile);
-        Check(verify.Contains("подтверждено")&&verify.Contains("MSK1-2")&&verify.Contains(addr)&&verify.Contains("«Override»"),"game log confirms selected tunnel and explains Override");
-        var mismatch=profile;mismatch.Expected="85.119.149.10:29450";
-        Check(GameLogCheck.Verify(mismatch).Contains("Маршрут отличается."),"game log detects mismatched tunnel");
-        File.WriteAllText(file,now+" [connect/INFO] Connecting to backend 85.119.149.8:29450\n"+now+" [protos-io 85.119.149.8:29450/INFO] Protos connection 1 established\n");
-        profile.Started=DateTimeOffset.Now.AddHours(1);
-        Check(!GameLogCheck.Verify(profile).Contains("подтверждено"),"stale log records ignored");
-        try{File.Delete(file);}catch(IOException){}
     }
 
     sealed class MemoryIfeo:IIfeoStore
@@ -507,7 +482,7 @@ internal static class Checks
             CatalogAndArgs();
             ConfigRoundTrip(temp);
             Logging(temp);
-            LogCheck(temp);
+            VerificationFromLaunchLog(temp);
             Component(temp);
             LegacyRulesReadOnly();
             Routing(temp).GetAwaiter().GetResult();

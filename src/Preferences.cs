@@ -56,6 +56,10 @@ public sealed record Preferences(string Language, bool Animation,string? Artwork
             ("несколько ключей","multiple options"),("Последнее подключение","Last connection"),
             ("Маршрут отличается. В ","Route mismatch. At "),("игра подключилась к","the game connected to"),
             ("Ожидался","Expected"),("Подключение к","Connected to"),("подтверждено журналом игры","confirmed by the game log"),
+            ("Клиент выбрал туннель","Client selected tunnel"),
+            ("Клиент выбрал другой адрес. RouteScope передал","The client selected a different address. RouteScope supplied"),
+            ("Адрес совпадает с переданным RouteScope.","The address matches the one supplied by RouteScope."),
+            ("В журнале нет подтверждения соединения.","The log has no connection confirmation."),
             ("В окне игры этот маршрут отображается как «Override» — это и есть выбранный узел","The game shows this route as Override, the selected node"),
             ("Компонент запуска установлен.","Launch component installed."),("Компонент запуска не установлен.","Launch component not installed.")
         })result=result.Replace(key,value);

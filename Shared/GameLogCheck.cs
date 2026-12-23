@@ -1,22 +1,38 @@
 using System.Globalization;
 using System.IO;
-using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace TunnelLab;
 
-// Verification of the actual game connection from the game's own client logs.
-// Independent from the launch helper: compares logs against the selected route.
+// The game log records the selected tunnel and may also record the connection.
+// Only a launch record matching that session supplies an expected address.
 public static class GameLogCheck
 {
-    public sealed record Result(DateTimeOffset ConnectedAt,string Endpoint,string? NodeName,string? ManualOverride,string? LauncherOverride,string Summary);
+    public sealed record Verification(LaunchRecord? Launch,string Summary,bool Warning);
+    readonly record struct EndpointObservation(string Address,DateTime At);
 
-    public static string ExpectedEndpoint(LauncherProfile profile)
+    static string? ReadLoggedAddress(string message,string marker)
     {
-        if(!string.IsNullOrEmpty(profile.Expected) && RouteArgs.ValidAddress(profile.Expected,out var canonical))return canonical;
-        var node=LauncherConfigCodec.Normalize(profile.Node);
-        return node?.Address??"";
+        int start=message.IndexOf(marker,StringComparison.Ordinal);
+        if(start<0)return null;
+        var token=message.AsSpan(start+marker.Length);
+        int end=token.IndexOfAny(' ','\t');
+        if(end>=0)token=token[..end];
+        return RouteArgs.ValidAddress(token.ToString(),out var address)?address:null;
+    }
+
+    static bool MatchesProfile(LaunchRecord launch,string gameFolder,string platform,DateTimeOffset since)
+    {
+        if(launch.At<since || !string.Equals(launch.Platform,platform,StringComparison.OrdinalIgnoreCase) ||
+           !Path.IsPathFullyQualified(launch.Target))return false;
+        try
+        {
+            string expectedTarget=Path.GetFullPath(Path.Combine(gameFolder,LauncherPaths.TargetExe));
+            return string.Equals(Path.GetFullPath(launch.Target),expectedTarget,StringComparison.OrdinalIgnoreCase);
+        }
+        catch(ArgumentException){return false;}
+        catch(NotSupportedException){return false;}
     }
 
     public static string? ResolveNodeName(string endpoint,string? catalogRows)
@@ -72,7 +88,7 @@ public static class GameLogCheck
         catch(UnauthorizedAccessException){return "нет доступа";}
     }
 
-    public static Result? Latest(string gameFolder,DateTimeOffset since,string? expected=null,string? catalogRows=null)
+    static Verification? Latest(string gameFolder,DateTimeOffset since,LaunchRecord? launch,string? catalogRows)
     {
         if(!Directory.Exists(gameFolder))throw new IOException("Укажи папку игры в профиле.");
         string dir=Path.Combine(gameFolder,"logs");
@@ -82,31 +98,66 @@ public static class GameLogCheck
             .OrderByDescending(x=>x.LastWriteTimeUtc).FirstOrDefault();
         if(file==null)return null;
         using var fs=new FileStream(file.FullName,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete);
-        if(fs.Length>8_000_000)fs.Seek(-8_000_000,SeekOrigin.End);
+        bool hasSessionStart=fs.Length<=8_000_000;
+        if(!hasSessionStart)fs.Seek(-8_000_000,SeekOrigin.End);
         using var sr=new StreamReader(fs);
-        DateTime? first=null,connectedAt=null;
-        string? endpoint=null,manual=null;
+        DateTime? first=null;
+        EndpointObservation? selected=null,connected=null;
+        string? attempt=null;
         while(sr.ReadLine() is string line)
         {
             if(line.Length<22 || line[0]!='[' || !DateTime.TryParseExact(line.Substring(1,19),"yyyy-MM-dd HH:mm:ss",CultureInfo.InvariantCulture,DateTimeStyles.AssumeLocal,out var t))continue;
             first??=t;
             if(t<since.LocalDateTime)continue;
-            if(line.Contains("Connecting to backend "))
+            string message=line[22..];
+            if(message.StartsWith("[connect/INFO] Selected ",StringComparison.Ordinal) &&
+               message.Contains("tunnel entrypoint",StringComparison.Ordinal))
             {
-                endpoint=Regex.Match(line,@"Connecting to backend ([\d.]+:\d+)").Groups[1].Value;
-                connectedAt=null;
+                var overrideAddress=ReadLoggedAddress(message,"Selected override tunnel entrypoint: ");
+                selected=overrideAddress is null?null:new EndpointObservation(overrideAddress,t);
+                attempt=null;
+                connected=null;
             }
-            if(line.Contains("Selected ") && line.Contains("tunnel entrypoint"))
+            if(ReadLoggedAddress(message,"Connecting to backend ") is string destination)
             {
-                manual=Regex.Match(line,@"Selected override tunnel entrypoint: ([\d.]+:\d+)").Groups[1].Value;
-                endpoint=null;connectedAt=null;
+                attempt=destination;
+                connected=null;
             }
-            if(endpoint!=null && line.Contains("[protos-io "+endpoint+"/") && line.Contains(" established"))connectedAt=t;
+            string? connecting=attempt??selected?.Address;
+            if(connecting!=null && message.StartsWith("[protos-io "+connecting+"/",StringComparison.Ordinal) &&
+               message.Contains(" established",StringComparison.Ordinal))
+                connected=new EndpointObservation(connecting,t);
         }
-        if(string.IsNullOrEmpty(endpoint) || connectedAt==null)return null;
+
+        // Recent versions can log Override without emitting the transport lines.
+        // Show that selection unless a later attempt points to another address.
+        var observation=connected??(attempt==null || attempt==selected?.Address?selected:null);
+        if(observation is not EndpointObservation observed)return null;
+        string endpoint=observed.Address;
+        // Client timestamps have one-second precision. Limit correlation to the
+        // start of this client log, including a bounded delay for bootstrap.
+        if(launch!=null &&
+           (!hasSessionStart || first==null || (new DateTimeOffset(first.Value)-launch.At).TotalSeconds is < -1 or > 120))
+            launch=null;
+        string? expected=null;
+        if(launch is {Mode:"manual" or "auto",Source:not ("off" or "none")} &&
+           RouteArgs.ValidAddress(launch.Address,out string address))expected=address;
         string? node=ResolveNodeName(endpoint,catalogRows);
+        if(node==null && endpoint==expected && launch?.NodeName is string loggedName && Catalog.Label(loggedName))
+            node=loggedName;
         string actual=node==null?endpoint:node+" ("+endpoint+")";
+        bool mismatch=expected!=null && endpoint!=expected;
+        if(connected==null)
+        {
+            string comparison=expected==null?"":
+                mismatch?$" Клиент выбрал другой адрес. RouteScope передал {expected}.":" Адрес совпадает с переданным RouteScope.";
+            string selection=$"Клиент выбрал туннель {actual} · {observed.At:dd.MM HH:mm:ss} · Override."+
+                comparison+" В журнале нет подтверждения соединения.";
+            return new Verification(launch,selection,mismatch);
+        }
+
         string? launcherText=Launcher(gameFolder,first);
+        string? manual=selected?.Address;
         string stages="\nЛаунчер и журнал игры — "+(string.IsNullOrEmpty(launcherText)?"нет данных":launcherText)+
             " · Переопределение клиента — "+(string.IsNullOrEmpty(manual)?"нет записи":manual);
         string summary;
@@ -114,21 +165,21 @@ public static class GameLogCheck
         if(!string.IsNullOrEmpty(manual) && manual==endpoint)
             overrideNote=" В окне игры этот маршрут отображается как «Override» — это и есть выбранный узел"+(node!=null?" "+node:"")+".";
         if(string.IsNullOrEmpty(expected))
-            summary=$"Последнее подключение {connectedAt:dd.MM HH:mm:ss} · {actual}.{overrideNote}{stages}";
+            summary=$"Последнее подключение {observed.At:dd.MM HH:mm:ss} · {actual}.{overrideNote}{stages}";
         else if(endpoint==expected)
-            summary=$"Подключение к {actual} в {connectedAt:dd.MM HH:mm:ss} подтверждено журналом игры.{overrideNote}{stages}";
+            summary=$"Подключение к {actual} в {observed.At:dd.MM HH:mm:ss} подтверждено журналом игры.{overrideNote}{stages}";
         else
-            summary=$"Маршрут отличается. В {connectedAt:HH:mm:ss} игра подключилась к {actual}. Ожидался {expected}."+stages;
-        return new Result(new DateTimeOffset(connectedAt.Value),endpoint,node,manual,launcherText,summary);
+            summary=$"Маршрут отличается. В {observed.At:HH:mm:ss} игра подключилась к {actual}. Ожидался {expected}."+stages;
+        return new Verification(launch,summary,mismatch);
     }
 
-    public static string Verify(LauncherProfile profile,DateTimeOffset? since=null)
+    public static Verification Verify(LauncherProfile profile,string platform,LaunchRecord? latestLaunch,string? catalogRows=null)
     {
-        if(string.IsNullOrWhiteSpace(profile.Game))return "Укажи папку игры в профиле, чтобы проверить подключение по журналу.";
-        var from=since??profile.Started??DateTimeOffset.Now.AddMinutes(-30);
-        string expected=ExpectedEndpoint(profile);
-        var result=Latest(profile.Game!,from,expected,profile.CatalogRows);
-        if(result==null)return "Свежее подключение в журнале игры пока не найдено. Проверь после входа в игру.";
-        return result.Summary;
+        if(string.IsNullOrWhiteSpace(profile.Game))
+            return new(null,"Укажи папку игры в профиле, чтобы проверить подключение по журналу.",true);
+        var from=profile.Started??DateTimeOffset.Now.AddHours(-1);
+        var launch=latestLaunch!=null && MatchesProfile(latestLaunch,profile.Game,platform,from)?latestLaunch:null;
+        return Latest(profile.Game,from,launch,catalogRows??profile.CatalogRows) ??
+            new Verification(null,"Свежее подключение в журнале игры пока не найдено. Проверь после входа в игру.",true);
     }
 }
