@@ -122,7 +122,17 @@ public sealed partial class Dashboard
     // Entry point used by secondary dialogs (e.g. exit prompt during install).
     public Dashboard(string folder):this(folder,Path.Combine(Path.Combine(LauncherPaths.BaseDir),"route.json"),RouteAdmin.LoadOrDefault,AdminRunner.Run){}
     public Dashboard(string folder,string configPath,Func<string,LauncherConfig> loadConfig,Func<string,Task<(int Code,string Output)>> orAdmin)
+        :this(folder,configPath,loadConfig,orAdmin,ReadRouteComponent)
     {
+    }
+
+    internal Dashboard(string folder,string configPath,Func<string,LauncherConfig> loadConfig,Func<string,Task<(int Code,string Output)>> orAdmin,
+        Func<RouteComponentState> readRouteComponent)
+    {
+        root=folder;
+        this.configPath=configPath;this.loadConfig=loadConfig;this.runAdmin=orAdmin;
+        this.readRouteComponent=readRouteComponent;
+        saveConfig=cfg=>RouteAdmin.Save(this.configPath,cfg);
         WindowBounds.Attach(Win);
         var background=new AsciiField(Win,Get<DockPanel>("Hero"));
         Get<Grid>("Stage").Children.Insert(0,background);
@@ -133,7 +143,7 @@ public sealed partial class Dashboard
             if(Preferences.Dialog(Win,Preferences.Storage).ShowDialog()!=true)return;
             if(previous.ArtworkId==Preferences.Current.ArtworkId && previous.Language==Preferences.Current.Language){background.SetMotion(Preferences.Current.Animation);glyphs.Clear();glyphs.Enabled=Preferences.Current.Animation;return;}
             Help.Reload();
-            var next=new Dashboard(folder);
+            var next=new Dashboard(folder,this.configPath,this.loadConfig,this.runAdmin,this.readRouteComponent);
             next.Win.WindowStartupLocation=WindowStartupLocation.Manual;
             next.Win.Left=Win.RestoreBounds.Left;next.Win.Top=Win.RestoreBounds.Top;
             next.Win.Width=Win.RestoreBounds.Width;next.Win.Height=Win.RestoreBounds.Height;
@@ -154,9 +164,6 @@ public sealed partial class Dashboard
             Application.Current.MainWindow=next.Win;
             next.Win.Show();Win.Close();
         };
-        root=folder;
-        this.configPath=configPath;this.loadConfig=loadConfig;this.runAdmin=orAdmin;
-        saveConfig=cfg=>RouteAdmin.Save(this.configPath,cfg);
         Win.Width=Math.Min(Win.Width,SystemParameters.WorkArea.Width-12);
         Win.Height=Math.Min(Win.Height,SystemParameters.WorkArea.Height-12);
         B("WinMin").Click+=(_,_)=>Win.WindowState=WindowState.Minimized;

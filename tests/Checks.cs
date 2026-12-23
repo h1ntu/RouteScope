@@ -1,5 +1,3 @@
-using System.Windows;
-using System.Windows.Controls;
 using TunnelLab;
 using System.IO;
 using System.Net;
@@ -376,68 +374,6 @@ internal static partial class Checks
         Check(CommandLineJoin.Quote("a b\"c")=="\"a b\\\"c\"","escapes embedded quote");
     }
 
-    static void UiRouting(string temp,string history,string shot)
-    {
-        var cfgPath=Path.Combine(temp,"ui-route.json");
-        var gameDir=Path.Combine(temp,"ui-game");
-        Directory.CreateDirectory(gameDir);
-        var exe=Path.Combine(gameDir,"start_protected_game.exe");
-        File.WriteAllText(exe,"");
-        string calls="";
-        Func<string,Task<(int Code,string Output)>> admin=action=>{calls+=action+";";return Task.FromResult((0,"Компонент запуска установлен."));};
-        Dashboard? ui=null;
-        try
-        {
-            ui=new Dashboard(history,cfgPath,RouteAdmin.LoadOrDefault,admin);
-            var win=ui.Win;
-            var settings=Preferences.Dialog(null,Path.Combine(temp,"settings.json"));
-            var auto=(Button)settings.FindName("AutoUpdate");
-            Check(auto.Content.ToString()!.Contains("выкл"),"automatic update check defaults off");
-            auto.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Check(auto.Content.ToString()!.Contains("вкл") && !Preferences.Current.CheckOnStartup,"pending update preference stays local");
-            ((Button)settings.FindName("En")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Check(((Button)settings.FindName("CheckUpdate")).Content.ToString()=="Check now","update button translated");
-            settings.Close();
-            void Click(string id)=>((Button)win.FindName(id)).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            string Text(string id)=>((TextBlock)win.FindName(id)).Text;
-            string Btn(string id)=>((Button)win.FindName(id)).Content?.ToString()??"";
-            Check(((ListBox)win.FindName("Table")).Items.Count>0,"history loaded into table");
-            Click("RouteButton");
-            Check(((Grid)win.FindName("Sheet")).Visibility==Visibility.Visible,"route sheet opens from main window");
-            var status=ComponentInstaller.Status(null,null,HelperSource.TryReadEmbedded());
-            Check(Text("ComponentStatus")==Preferences.TranslateStatus(status.Text),"component status matches current version check");
-            Check(Text("RouteChosen").Contains("MSK1")||Text("RouteChosen").Contains("MSK2"),"pending node seeded from selection: "+Text("RouteChosen"));
-            Click("Exbo");
-            Check(((Button)win.FindName("Exbo")).Foreground==Dashboard.Mint,"platform switch highlights EXBO");
-            Click("ModeAuto");
-            Check(Btn("ModeAuto").Contains("Автовыбор")&&((Button)win.FindName("ModeAuto")).Foreground==Dashboard.Mint,"mode auto selected");
-            Click("ModeOff");
-            Check(((Button)win.FindName("ModeOff")).Foreground==Dashboard.Mint,"mode off selected");
-            Click("ExcludeSecond");
-            Check(((Button)win.FindName("ExcludeSecond")).Content.ToString()!.StartsWith("✓"),"auto exclusion toggle updates");
-            // Save + apply with injected admin runner (no real UAC, no real IFEO).
-            bool componentInstalled=status.Installed;
-            Click("ModeManual");
-            Click("ApplyRoute");
-            Check(componentInstalled?calls=="":calls=="install;","Apply requests admin install only when component is missing: "+calls);
-            var saved=LauncherConfigCodec.Load(cfgPath);
-            Check(saved.Exbo.Mode=="manual","Apply saves current platform profile mode");
-            Check(saved.Steam.Mode=="manual","Other platform profile remains untouched");
-            Check(saved.Exbo.Game!=null,"Exbo game folder saved: "+(saved.Exbo.Game??"null"));
-            Check(saved.Measured.Count>=1,"Apply stores measured ranking: "+saved.Measured.Count);
-            Check(Text("SheetMessage").Contains("Готово"),"Apply success message shown: "+Text("SheetMessage"));
-            calls="";
-            Click("ApplyRoute");
-            // The injected runner does not change the installed version on disk.
-            Check(calls==(componentInstalled?"":"install;"),"repeat apply respects unchanged component status");
-            ui.Preview(shot+".sheet.png",1240,800);
-            Click("SheetClose");
-            Check(((Grid)win.FindName("Sheet")).Visibility==Visibility.Collapsed&&((Grid)win.FindName("MainGrid")).IsEnabled,"route sheet closes");
-            ui.Preview(shot+".main.png",1190,770);
-        }
-        finally{if(ui!=null)try{ui.Win.Close();}catch{}}
-    }
-
     static void AutoDetect(string temp)
     {
         string? steam=GameLocator.FindSteam();
@@ -476,6 +412,12 @@ internal static partial class Checks
         var temp=Directory.CreateTempSubdirectory("TunnelLab-test-").FullName;
         try
         {
+            if(args.Length is 1 or 2 && args[0]=="--ui-smoke")
+            {
+                UiSmoke(temp,args.Length==2?Path.GetFullPath(args[1]):null);
+                Console.WriteLine("PASS UI "+passed);
+                return;
+            }
             UpdateChecks(temp).GetAwaiter().GetResult();
             AdminResultContract();
             ReportLabel(temp);
@@ -490,7 +432,6 @@ internal static partial class Checks
             CommandLine();
             EmbeddedHelper();
             AutoDetect(temp);
-            if(args.Length>=2) UiRouting(temp,Path.GetFullPath(args[0]),Path.GetFullPath(args[1]));
             Console.WriteLine("PASS "+passed);
         }
         finally{try{Directory.Delete(temp,true);}catch(IOException){}}

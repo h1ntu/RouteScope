@@ -58,22 +58,24 @@ Steam and EXBO have separate profiles. Manual mode uses one node. Automatic mode
 
 After updating RouteScope, open **Route** and save and apply your profile to update the launch component if needed. Skip this step if you only run measurements.
 
-In **Route → My nodes**, select up to 12 tunnels and save your changes. Each profile has its own list. Group exclusions take priority. If no selected node passes, the game chooses the route. Clear the list to use previous measurements and the catalog again.
+Auto mode shows the initial candidates, their source and the excluded groups. To save the full open measurement for both profiles, select **Use open measurement**, then **Apply route**. If there are no saved candidates or none qualify, Auto fetches the catalog.
 
-Auto mode runs 10 rounds in parallel across nodes. Each probe combines PC-to-tunnel and tunnel-to-server delay. The score weighs P90, the gap between P90 and median RTT, jitter, missed replies and limit flags. Two missed replies out of ten or a limit on the last reply disqualify a node. These measurements estimate connection stability and cannot predict hit registration.
+In **Route → My nodes**, select up to 12 tunnels per profile. A custom list takes priority over measurements and the catalog. If none qualify, the game chooses the route. **Skip MSK2 & MSK2X in auto** controls both groups in the current profile, including when Auto checks the catalog. The filter on the main table only changes the display.
+
+Auto mode runs up to 10 rounds in parallel across nodes. A node is dropped after its second failed probe because it can no longer reach a 90% reply rate. Each probe combines PC-to-tunnel and tunnel-to-server delay. The score weighs P90, the gap between P90 and median RTT, jitter, missed replies and limit flags. A limit on the last reply disqualifies a node. These measurements estimate connection stability and cannot predict hit registration.
 
 **Delay weighting.** The catalog can supply `clientToTunnelRttWeight`. RouteScope ignores this field and uses a weight of 1 for both legs in the table and Auto mode. For example, 17.25 ms to the tunnel plus 5 ms to the server gives 22.25 ms. If the catalog specifies another weight, the game and RouteScope may rank nodes differently.
 
 **How much time does Auto add to launch?** If the slowest node replies in 40 ms each round, expect about **1.3 seconds** for 10 rounds and nine 100 ms pauses. The reply already contains the tunnel-to-server delay, so it affects ranking without adding another wait.
 
-If every round hits the one-second timeout, one pass takes about 10.9 seconds. Without a custom shortlist, RouteScope may fetch the catalog and run a second pass. After **25 seconds**, the component signals cancellation. If selection is interrupted, RouteScope attempts to launch the game with the original arguments, without adding a tunnel address. The selection timeout itself does not block launch. Waiting for another concurrent launch has a separate 20-second limit. If that expires, the component stops and asks you to retry. Manual and Off skip the probes.
+If every node is silent, one pass ends after two timeouts in about 2.1 seconds. Replies close to one second or missed replies across different nodes can still make a pass take about 11 seconds. Without a custom shortlist, RouteScope may fetch the catalog and run a second pass. After **25 seconds**, the component signals cancellation. If selection is interrupted, RouteScope attempts to launch the game with the original arguments, without adding a tunnel address. Waiting for another concurrent launch has a separate 20-second limit. If that expires, the component stops and asks you to retry. Manual and Off skip the probes.
 
 > [!IMPORTANT]
 > The optional launch component changes a Windows IFEO system setting and requires administrator approval. The setting persists after the window closes. Another launch handler may cause a conflict. Before deleting the app, use **Route → Remove component**. Turning a profile off does not uninstall the component.
 
 Windows selects this handler by executable name, not by folder. While installed, it can also be invoked when another application with the same filename starts. This source revision leaves arguments unchanged for an unmatched or ambiguous path; compatibility with other games has not been tested. If you only need measurements, remove the component from the Route menu. Older release ZIPs have not been updated.
 
-**Check connection** reads the game log. A matching address confirms the endpoint for that connection, but cannot establish why it was chosen.
+**Check connection** reads the endpoint from the game log. If the client logged only an Override selection, it shows the selected endpoint with that status. An established connection line confirms the connection. RouteScope compares addresses when it can match the launch record by profile, game folder and time.
 
 ## Local data
 

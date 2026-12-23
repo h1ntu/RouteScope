@@ -173,7 +173,7 @@ public static class LauncherConfigCodec
         if(el.TryGetProperty("node",out var nd) && nd.ValueKind==JsonValueKind.Object)p.Node=ParseCandidate(nd);
         if(el.TryGetProperty("pool",out var pool) && pool.ValueKind==JsonValueKind.Array)
         {
-            foreach(var item in pool.EnumerateArray().Take(12))
+            foreach(var item in pool.EnumerateArray().Take(RoutePlanner.AutoCandidateLimit))
                 if(item.ValueKind==JsonValueKind.Object && ParseCandidate(item) is {} n && !p.Pool.Any(x=>x.Address==n.Address))p.Pool.Add(n);
             if(pool.GetArrayLength()>0 && p.Pool.Count==0 && p.Mode=="auto")p.Mode="off";
         }

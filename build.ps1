@@ -15,6 +15,9 @@ try {
     if ($LASTEXITCODE) { throw "Test build failed" }
     & "$root/checks/Tests.exe"
     if ($LASTEXITCODE) { throw "Checks failed" }
+    Write-Host "Running WPF interface smoke checks"
+    & "$root/checks/Tests.exe" --ui-smoke
+    if ($LASTEXITCODE) { throw "WPF interface smoke checks failed" }
 
     dotnet publish src/TunnelLab.csproj @common -o "$root/app" --self-contained true `
         -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true

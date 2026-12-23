@@ -37,7 +37,7 @@ jobs:
         shell: pwsh
         run: python -m unittest discover -s tools -p "test_stage_release.py" -v
 
-      - name: Build and test
+      - name: Build and test, including WPF interface checks
         shell: pwsh
         run: |
           dotnet --version

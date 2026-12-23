@@ -15,6 +15,19 @@ public sealed record LaunchDecision(
 
 public static class RoutePlanner
 {
+    internal const int AutoCandidateLimit=12;
+
+    internal static HashSet<string> ExcludedGroups(LauncherProfile profile) =>
+        new(profile.ExcludedGroups??[],StringComparer.OrdinalIgnoreCase);
+
+    internal static RouteCandidate[] AutoCandidates(LauncherConfig config,LauncherProfile profile)
+    {
+        var excluded=ExcludedGroups(profile);
+        var candidates=profile.Pool.Count>0?profile.Pool:config.Measured??[];
+        return candidates.Select(LauncherConfigCodec.Normalize).OfType<RouteCandidate>()
+            .Where(node=>!excluded.Contains(node.Group)).Take(AutoCandidateLimit).ToArray();
+    }
+
     public static string PlatformFor(LauncherConfig cfg,string targetExe)
     {
         string full=Path.GetFullPath(targetExe);
@@ -52,7 +65,6 @@ public static class RoutePlanner
         if(mode=="off" || !RouteArgs.ValidRegion(region))
             return new(platform,"off",null,"off",originalArgs,"Маршрут Tunnel Lab выключен: игра запущена без переопределения.");
 
-        var excluded=new HashSet<string>(profile.ExcludedGroups??new(),StringComparer.OrdinalIgnoreCase);
         if(mode=="manual")
         {
             var node=LauncherConfigCodec.Normalize(profile.Node);
@@ -62,15 +74,12 @@ public static class RoutePlanner
             return new(platform,mode,node,"manual",args,$"Ручной выбор: {node.Name} ({node.Address}).");
         }
 
-        // auto: first try the measured list (already ordered best-first by Tunnel Lab).
         var custom=profile.Pool.Count>0;
-        var measured=(custom?profile.Pool:cfg.Measured??new()).Select(LauncherConfigCodec.Normalize).Where(n=>n!=null)
-            .Where(n=>!excluded.Contains(n!.Group)).Select(n=>n!).ToList();
-        if(measured.Count>0)
+        var candidates=AutoCandidates(cfg,profile);
+        if(candidates.Length>0)
         {
-            int take=Math.Min(measured.Count,12);
-            var subset=measured.Take(take).Select(n=>n.ToNode()).ToArray();
-            progress?.Invoke($"Проверяю {subset.Length} лучших узлов из замера…");
+            var subset=candidates.Select(n=>n.ToNode()).ToArray();
+            progress?.Invoke(custom?$"Проверяю свой список ({subset.Length} узл.)…":$"Проверяю {subset.Length} лучших узлов из замера…");
             using var budget=new CancellationTokenSource(TimeSpan.FromSeconds(15));
             using var linked=CancellationTokenSource.CreateLinkedTokenSource(cancel,budget.Token);
             var (best,stat,report)=await LiveProbe(subset,QuickProbe.DefaultCount,TimeSpan.FromSeconds(15),linked.Token).ConfigureAwait(false);
@@ -92,6 +101,7 @@ public static class RoutePlanner
             using var linked=CancellationTokenSource.CreateLinkedTokenSource(cancel,cts.Token);
             live=await CatalogFetch(linked.Token).ConfigureAwait(false) ?? Array.Empty<Node>();
         }catch(Exception e) when(e is IOException or OperationCanceledException or TaskCanceledException){}
+        var excluded=ExcludedGroups(profile);
         var targets=live.Where(n=>!excluded.Contains(n.Group)).ToArray();
         if(targets.Length>0)
         {

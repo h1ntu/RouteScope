@@ -18,6 +18,8 @@ public static class RouteAdmin
     public static void Save(string path,LauncherConfig cfg)=>LauncherConfigCodec.Save(path,cfg);
 }
 
+internal sealed record RouteComponentState(IfeoInfo Registration,ComponentStatus Status,int LegacyRuleCount);
+
 public sealed partial class Dashboard
 {
     bool steam=true;
@@ -26,10 +28,15 @@ public sealed partial class Dashboard
     Func<string,LauncherConfig> loadConfig=RouteAdmin.LoadOrDefault;
     Action<LauncherConfig> saveConfig=cfg=>{};
     Func<string,Task<(int Code,string Output)>> runAdmin=AdminRunner.Run;
+    readonly Func<RouteComponentState> readRouteComponent;
     string pendingMode="manual";
     RouteCandidate? pendingNode;
     bool switching,applying,closeAfterApply;
     Grid Sheet=>Get<Grid>("Sheet");
+
+    static RouteComponentState ReadRouteComponent() =>
+        new(Ifeo.Read(),ComponentInstaller.Status(null,null,HelperSource.TryReadEmbedded()),
+            ComponentInstaller.CountLegacyFirewallRules());
 
     Row? PendingMetrics => pendingNode==null?null:run?.Routes.FirstOrDefault(r=>SameNode(r.Node,pendingNode)) is Route route
         ?new Row(slice?new Route(route.Node,route.Data.Take(60).ToList()):route):null;
@@ -71,15 +78,21 @@ public sealed partial class Dashboard
         B("ModeManual").Click+=(_,_)=>{pendingMode="manual";SyncDraft();dirty=true;RefreshRoute();};
         B("ModeAuto").Click+=(_,_)=>{pendingMode="auto";SyncDraft();dirty=true;RefreshRoute();};
         B("ModeOff").Click+=(_,_)=>{pendingMode="off";SyncDraft();dirty=true;RefreshRoute();};
+        B("UseMeasurement").Click+=(_,_)=>UseOpenMeasurement();
         B("ExcludeSecond").Click+=(_,_)=>{
             var p=ActivePending();
-            var list=new List<string>(p.ExcludedGroups);
-            foreach(var g in new[]{"MSK2","MSK2X"})
+            var groups=RoutePlanner.ExcludedGroups(p);
+            if(groups.Contains("MSK2") && groups.Contains("MSK2X"))
             {
-                if(list.Contains(g,StringComparer.OrdinalIgnoreCase))list.RemoveAll(x=>x.Equals(g,StringComparison.OrdinalIgnoreCase));
-                else list.Add(g);
+                groups.Remove("MSK2");
+                groups.Remove("MSK2X");
             }
-            p.ExcludedGroups=list;
+            else
+            {
+                groups.Add("MSK2");
+                groups.Add("MSK2X");
+            }
+            p.ExcludedGroups=groups.ToList();
             dirty=true;RefreshRoute();
         };
 
@@ -117,7 +130,6 @@ public sealed partial class Dashboard
         steam=next;
         LoadDraft(steam);
         AutoFillGame();
-        dirty=true;
         RefreshRoute();
     }
 
@@ -208,7 +220,7 @@ public sealed partial class Dashboard
                         item.Click+=(_,_)=>{
                             if(pool.RemoveAll(x=>x.Address==node.Address)==0)
                             {
-                                if(pool.Count>=12){SheetText(Preferences.English?"Select up to 12 nodes.":"Можно выбрать до 12 узлов.",true);return;}
+                                if(pool.Count>=RoutePlanner.AutoCandidateLimit){SheetText(Preferences.English?"Select up to 12 nodes.":"Можно выбрать до 12 узлов.",true);return;}
                                 pool.Add(candidate);
                             }
                             item.IsChecked=pool.Any(x=>x.Address==node.Address);
@@ -223,7 +235,7 @@ public sealed partial class Dashboard
                 menu.Items.Add(parent);
             }
             menu.IsOpen=true;
-            if(poolMode)SheetText(Preferences.English?"Select up to 12 nodes, then Save and apply.":"Отметь до 12 узлов и нажми «Сохранить и применить».");
+            if(poolMode)SheetText(Preferences.English?"Select up to 12 nodes, then click Apply route.":"Отметь до 12 узлов и нажми «Применить маршрут».");
             else SheetText(Preferences.T("Выбери узел. Затем нажми «Сохранить и применить»."));
         }
         catch(Exception ex){SheetText(ex.Message,true);}
@@ -333,7 +345,6 @@ public sealed partial class Dashboard
         if(run!=null && run.Done>0) p.CatalogRows=System.Text.Json.JsonSerializer.Serialize(run.Routes.Select(r=>r.Node).ToArray());
         p.Started=DateTimeOffset.Now;
         if(string.IsNullOrEmpty(p.Region))p.Region="ru";
-        RefreshMeasured();
         saveConfig(config);
         config=loadConfig(configPath) ?? config;
         LoadDraft(steam);
@@ -345,15 +356,26 @@ public sealed partial class Dashboard
         else if(!silent)SheetText(Preferences.T("Сохранено для ")+Platform+Preferences.T(". Маршрут применится при следующем запуске игры."));
     }
 
-    void RefreshMeasured()
+    void UseOpenMeasurement()
     {
         if(run==null || run.Done==0)return;
         var rows=Row.Rank(run);
-        var eligible=rows.Where(r=>r.Eligible).ToList();
-        var list=eligible.Count>0?eligible:rows.Where(r=>r.Good>0).ToList();
-        config.Measured=list.Select(r=>new RouteCandidate(r.Group,r.Name,r.Route.Node.Address)).ToList();
+        var eligible=rows.Where(r=>r.Eligible).ToArray();
+        var list=eligible.Length>0?eligible:rows.Where(r=>r.Good>0);
+        var candidates=list.Select(r=>RouteCandidate.From(r.Route.Node)).OfType<RouteCandidate>().ToList();
+        if(candidates.Count==0)
+        {
+            SheetText(Preferences.English?"This measurement has no usable nodes.":"В этом замере нет узлов с ответами.",true);
+            return;
+        }
+        config.Measured=candidates;
         config.MeasuredAt=run.Start;
         config.RunLabel=run.Label;
+        dirty=true;
+        RefreshRoute();
+        SheetText(Preferences.English?
+            "Measurement selected for both profiles. Click Apply route to confirm.":
+            "Замер выбран для обоих профилей. Нажми «Применить маршрут».");
     }
 
     async Task ActivateRoute()
@@ -363,14 +385,14 @@ public sealed partial class Dashboard
         try
         {
             SavePending(silent:true);
-            var status=ComponentInstaller.Status(null,null,HelperSource.TryReadEmbedded());
-            if(Ifeo.Read().State==IfeoState.Foreign)
+            var component=readRouteComponent();
+            if(component.Registration.State==IfeoState.Foreign)
             {
-                SheetText(Preferences.T("Компонент не установлен: ")+(Ifeo.Read().Detail??Preferences.T("ключ IFEO занят другой программой."))+
+                SheetText(Preferences.T("Компонент не установлен: ")+(component.Registration.Detail??Preferences.T("ключ IFEO занят другой программой."))+
                     Preferences.T(" Удали сторонний переключатель (например, Stalzone Tunnel Switcher: cli.exe → Удалить) и повтори."),true);
                 return;
             }
-            if(!status.Installed)
+            if(!component.Status.Installed)
             {
                 SheetText(Preferences.T("Установка компонента запуска. Подтверди запрос прав администратора…"));
                 var (code,output)=await runAdmin("install");
@@ -410,24 +432,29 @@ public sealed partial class Dashboard
             B("AutoPool").Content=(Preferences.English?"My nodes":"Мои узлы")+(profile.Pool.Count>0?" · "+profile.Pool.Count:"")+" ▾";
             B("AutoPool").ToolTip=profile.Pool.Count>0?string.Join(", ",profile.Pool.Select(x=>x.Name)):
                 (Preferences.English?"Limit auto selection to specific nodes":"Ограничить автовыбор конкретными узлами");
-            bool excluded=profile.ExcludedGroups.Any(g=>g.Equals("MSK2",StringComparison.OrdinalIgnoreCase)||g.Equals("MSK2X",StringComparison.OrdinalIgnoreCase));
+            var excludedGroups=RoutePlanner.ExcludedGroups(profile);
+            bool excluded=excludedGroups.Contains("MSK2") && excludedGroups.Contains("MSK2X");
             B("ExcludeSecond").Foreground=excluded?Mint:Muted;
             B("ExcludeSecond").Background=ColorOf(excluded?"#494949":"#202020");
             B("ExcludeSecond").Content=(excluded?"✓  ":"")+Preferences.T("Без MSK2 и MSK2X в авто");
             string Short(LauncherProfile p)=>p.Mode=="off"?Preferences.T("выкл"):p.Mode=="auto"?(Preferences.T("авто")+(p.ExcludedGroups.Count>0?" (−"+string.Join(",",p.ExcludedGroups)+")":"")):(Preferences.T("ручной: ")+(p.Node?.Name??"—"));
-            T("RouteStatus").Text=Preferences.T("Маршрут    ·    Steam / ")+Short(config.Steam)+"     ·     EXBO / "+Short(config.Exbo)+"     ·     "+(Ifeo.Read().State==IfeoState.Ours?Preferences.T("компонент установлен"):Preferences.T("компонент не установлен"));
+            var component=readRouteComponent();
+            T("RouteStatus").Text=Preferences.T("Маршрут    ·    Steam / ")+Short(config.Steam)+"     ·     EXBO / "+Short(config.Exbo)+"     ·     "+(component.Registration.State==IfeoState.Ours?Preferences.T("компонент установлен"):Preferences.T("компонент не установлен"));
 
             T("RouteChosen").Text=pendingNode==null?Preferences.T("Выбери узел"):pendingNode.Name+"    ·    "+pendingNode.Address;
             var r=PendingMetrics;
             T("RouteNote").Text=r==null?Preferences.T("Выбор из каталога"):(Preferences.English ? $"{r.Good}/{r.Count} replies   ·   Median {F(r.Median)} ms   ·   P95 {F(r.P95)} ms" : $"{r.Good}/{r.Count} ответов   ·   Медиана {F(r.Median)} мс   ·   P95 {F(r.P95)} мс");
+            Get<DockPanel>("ManualNode").Visibility=pendingMode=="manual"?Visibility.Visible:Visibility.Collapsed;
+            T("RouteNote").Visibility=Get<DockPanel>("ManualNode").Visibility;
+            RenderAutoPreview(profile,excludedGroups);
             var profileGame=profile.Game;
             string modeText=pendingMode=="manual"?Preferences.T("Ручной: ")+(pendingNode?.Name??"—"):pendingMode=="auto"?Preferences.T("Автовыбор"):Preferences.T("Выключен");
             T("RouteSaved").Text=Platform+"   /   "+(string.IsNullOrEmpty(profileGame)?Preferences.T("папка игры не указана"):profileGame)+"   /   "+modeText;
-            var status=ComponentInstaller.Status(null,null,HelperSource.TryReadEmbedded());
+            var status=component.Status;
             T("ComponentStatus").Text=Preferences.TranslateStatus(status.Text);
             T("ComponentStatus").Foreground=status.Installed?Mint:Amber;
             B("InstallComponent").Visibility=status.Installed?Visibility.Collapsed:Visibility.Visible;
-            B("RemoveComponent").IsEnabled=status.Installed || Ifeo.Read().State==IfeoState.Ours;
+            B("RemoveComponent").IsEnabled=status.Installed || component.Registration.State==IfeoState.Ours;
 
             bool ambiguous=PlatformForcedGeneric(profile);
             T("HelperTitle").Text=Preferences.T("Как это работает");
@@ -438,7 +465,7 @@ public sealed partial class Dashboard
             B("Verify").ToolTip=Preferences.English?"Show the actual connection and the route applied to that launch.":
                 "Показать фактическое подключение и маршрут, применённый при этом запуске.";
             B("ApplyRoute").IsEnabled=true;
-            int legacy=ComponentInstaller.CountLegacyFirewallRules();
+            int legacy=component.LegacyRuleCount;
             string legacyText=legacy>0?(Preferences.English ? $" Legacy Tunnel Lab filter rules: {legacy}. These are removed during installation." : $" Найдено старых правил фильтра Tunnel Lab: {legacy}. Они удаляются при установке компонента."):"";
             SheetText((ambiguous
                 ?(string.IsNullOrEmpty(profileGame)?(Preferences.English?"Game folder required.":"Укажи папку игры.")
@@ -446,6 +473,34 @@ public sealed partial class Dashboard
                 :Preferences.T("Профиль ")+Platform+": "+profileGame)+legacyText);
         }
         catch(Exception e){SheetText(e.Message,true);}
+    }
+
+    void RenderAutoPreview(LauncherProfile profile,HashSet<string> excluded)
+    {
+        Get<StackPanel>("AutoPreview").Visibility=pendingMode=="auto"?Visibility.Visible:Visibility.Collapsed;
+        if(pendingMode!="auto")return;
+
+        bool en=Preferences.English;
+        bool custom=profile.Pool.Count>0;
+        var nodes=RoutePlanner.AutoCandidates(config,profile);
+        var source=config.MeasuredAt?.ToLocalTime().ToString(en?"yyyy-MM-dd HH:mm":"dd.MM.yyyy HH:mm");
+        string measurement=config.Measured.Count==0?(en?"No measurement selected":"Замер не выбран"):
+            (en?"Measurement":"Замер")+(source is null?"":$" · {source}");
+        if(config.Measured.Count>0 && !string.IsNullOrWhiteSpace(config.RunLabel))
+            measurement+=" · "+config.RunLabel;
+        T("AutoSource").Text=(custom?(en?"My nodes":"Мои узлы"):measurement)
+            +(dirty?(en?" · Unapplied":" · Черновик"):"");
+        T("AutoSource").ToolTip=T("AutoSource").Text;
+        T("AutoCandidates").Text=nodes.Length>0
+            ?string.Join(", ",nodes.Select(n=>n.Name))+(custom?"":(en?" · Catalog if none qualify":" · Каталог, если все не пройдут проверку"))
+            :custom?(en?"All selected nodes are excluded. The game will choose.":"Все выбранные узлы исключены. Маршрут выберет игра.")
+            :(en?"The catalog is fetched at launch.":"Каталог загрузится при запуске.");
+        string exclusions=excluded.Count==0?(en?"none":"нет"):string.Join(", ",excluded.Order(StringComparer.OrdinalIgnoreCase));
+        T("AutoExcluded").Text=(en?"Excluded groups: ":"Исключённые группы: ")+exclusions;
+        B("UseMeasurement").Content=en?"Use open measurement":"Использовать открытый замер";
+        B("UseMeasurement").ToolTip=en?"Use the full measurement for both profiles after saving. Custom lists take priority.":
+            "После сохранения полный замер будет доступен обоим профилям. «Мои узлы» имеют приоритет.";
+        B("UseMeasurement").IsEnabled=run?.Routes.Any(r=>r.Data.Any(s=>s.Total.HasValue))==true;
     }
 
     static bool PlatformForcedGeneric(LauncherProfile profile)=>string.IsNullOrWhiteSpace(profile.Game);
