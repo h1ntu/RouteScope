@@ -5,7 +5,7 @@
     <OutputType>WinExe</OutputType>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>3.2.2</Version>
+    <Version>3.2.7</Version>
     <Product>RouteScope · STALZONE</Product>
     <AssemblyName>TunnelLab</AssemblyName>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

@@ -1,3 +1,13 @@
+# RouteScope 3.2.7
+
+- Проверка подключения показывает имя и адрес туннеля, если игра записала выбор Override. Подтверждение установленного соединения отображается отдельно.
+- В автовыборе видны список кандидатов, источник замера и исключённые группы. MSK2 и MSK2X можно исключать отдельно для профилей Steam и EXBO. Открытый замер можно выбрать для следующих запусков.
+- После второй неудачной пробы узел выбывает из проверки. Остальные получают до десяти проб.
+- Windows CI запускает проверку интерфейса на синтетических профилях, истории и состоянии компонента.
+
+- Check connection shows the tunnel name and address from the game's Override entry. An established connection is reported separately.
+- Auto shows candidates, the measurement source and excluded groups per profile. Nodes are dropped after a second failed probe. Windows CI now runs the WPF interface checks.
+
 # RouteScope 3.2.2
 
 - В «Мои узлы» можно выбрать до 12 туннелей отдельно для Steam и EXBO. Если список задан, RouteScope не подставляет адрес за его пределами.
