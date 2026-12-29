@@ -104,6 +104,7 @@ public static class GameLogCheck
         DateTime? first=null;
         EndpointObservation? selected=null,connected=null;
         string? attempt=null;
+        string? transport=null;
         while(sr.ReadLine() is string line)
         {
             if(line.Length<22 || line[0]!='[' || !DateTime.TryParseExact(line.Substring(1,19),"yyyy-MM-dd HH:mm:ss",CultureInfo.InvariantCulture,DateTimeStyles.AssumeLocal,out var t))continue;
@@ -117,16 +118,31 @@ public static class GameLogCheck
                 selected=overrideAddress is null?null:new EndpointObservation(overrideAddress,t);
                 attempt=null;
                 connected=null;
+                transport=null;
             }
             if(ReadLoggedAddress(message,"Connecting to backend ") is string destination)
             {
                 attempt=destination;
                 connected=null;
+                transport=null;
             }
             string? connecting=attempt??selected?.Address;
-            if(connecting!=null && message.StartsWith("[protos-io "+connecting+"/",StringComparison.Ordinal) &&
-               message.Contains(" established",StringComparison.Ordinal))
+            if(connecting==null)continue;
+            bool protos=message.StartsWith("[protos-io "+connecting+"/INFO] Protos connection ",StringComparison.Ordinal);
+            bool tcp=message.StartsWith("[tcp-io "+connecting+"/INFO] TCP connection ",StringComparison.Ordinal);
+            if((protos || tcp) && message.Contains(" established",StringComparison.Ordinal))
+            {
                 connected=new EndpointObservation(connecting,t);
+                transport=tcp?"TCP":"UDP (Protos)";
+            }
+            // Only a transport declaration from the connection logger for this attempt.
+            // Exclude HTTP CONNECT, EOS, chat and mentions of fallback options.
+            if(message.StartsWith("[connect/INFO] ",StringComparison.Ordinal))
+            {
+                var m=Regex.Match(message,@"^\[connect/INFO\] (?:Transport[:=] ?|Using )(roxy_tunnel_tcp|roxy_tunnel_udp|roxy_tunnel_protos)(?: for (\S+))?\s*$",RegexOptions.IgnoreCase);
+                if(m.Success && (!m.Groups[2].Success || m.Groups[2].Value==connecting))
+                    transport=m.Groups[1].Value.Equals("roxy_tunnel_tcp",StringComparison.OrdinalIgnoreCase)?"TCP":"UDP";
+            }
         }
 
         // Recent versions can log Override without emitting the transport lines.
@@ -147,13 +163,16 @@ public static class GameLogCheck
             node=loggedName;
         string actual=node==null?endpoint:node+" ("+endpoint+")";
         bool mismatch=expected!=null && endpoint!=expected;
+        string protocol=" · Транспорт: "+(transport??"не указан в журнале");
+        bool tcpWarning=transport=="TCP";
+        if(tcpWarning)protocol+=". Замеры RouteScope выполнены по UDP.";
         if(connected==null)
         {
             string comparison=expected==null?"":
                 mismatch?$" Клиент выбрал другой адрес. RouteScope передал {expected}.":" Адрес совпадает с переданным RouteScope.";
             string selection=$"Клиент выбрал туннель {actual} · {observed.At:dd.MM HH:mm:ss} · Override."+
                 comparison+" В журнале нет подтверждения соединения.";
-            return new Verification(launch,selection,mismatch);
+            return new Verification(launch,selection+protocol,mismatch || tcpWarning);
         }
 
         string? launcherText=Launcher(gameFolder,first);
@@ -170,7 +189,7 @@ public static class GameLogCheck
             summary=$"Подключение к {actual} в {observed.At:dd.MM HH:mm:ss} подтверждено журналом игры.{overrideNote}{stages}";
         else
             summary=$"Маршрут отличается. В {observed.At:HH:mm:ss} игра подключилась к {actual}. Ожидался {expected}."+stages;
-        return new Verification(launch,summary,mismatch);
+        return new Verification(launch,summary+protocol,mismatch || tcpWarning);
     }
 
     public static Verification Verify(LauncherProfile profile,string platform,LaunchRecord? latestLaunch,string? catalogRows=null)

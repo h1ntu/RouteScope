@@ -8,7 +8,7 @@ using System.Windows.Media;
 
 namespace TunnelLab;
 
-public sealed record Preferences(string Language, bool Animation,string? ArtworkId=null,bool CheckOnStartup=false)
+public sealed record Preferences(string Language, bool Animation,string? ArtworkId=null,bool CheckOnStartup=false,bool WatchSound=false)
 {
     public static Preferences Current {get;private set;}=new("ru",true);
     public static bool English=>Current.Language=="en";
@@ -51,7 +51,7 @@ public sealed record Preferences(string Language, bool Animation,string? Artwork
             ("Конфликт: ","Conflict: "),("Ключ IFEO занят другой программой.","Another application already uses this IFEO entry."),
             ("Найден Debugger сторонней программы","A third-party debugger is registered"),
             ("Лаунчер и журнал игры","Launcher and game log"),("Переопределение клиента","Client override"),
-            ("нет данных","no data"),("нет записи","no entry"),("нет доступа","access denied"),
+            ("Замеры RouteScope выполнены по UDP.","RouteScope measurements use UDP."),("Транспорт: ","Transport: "),("не указан в журнале","not recorded"),("нет данных","no data"),("нет записи","no entry"),("нет доступа","access denied"),
             ("ключ не виден","option not visible"),("несколько запусков","multiple launches"),
             ("несколько ключей","multiple options"),("Последнее подключение","Last connection"),
             ("Маршрут отличается. В ","Route mismatch. At "),("игра подключилась к","the game connected to"),
@@ -76,7 +76,8 @@ public sealed record Preferences(string Language, bool Animation,string? Artwork
         if(parent!=null){win.Owner=parent;win.WindowStartupLocation=WindowStartupLocation.CenterOwner;}
         bool en=English, motion=Current.Animation;
         var art=Artwork.Current;
-        bool check=Current.CheckOnStartup;
+        bool check=Current.CheckOnStartup, sound=Current.WatchSound;
+        B("WatchSound").Click+=(_,_)=>{sound=!sound;Refresh();};
         if(parent==null)((StackPanel)win.FindName("UpdatesPanel")).Visibility=Visibility.Collapsed;
         B("AutoUpdate").Click+=(_,_)=>{check=!check;Refresh();};
         B("CheckUpdate").Click+=async(_,_)=>{
@@ -101,9 +102,11 @@ public sealed record Preferences(string Language, bool Animation,string? Artwork
             B(name).Foreground=Dashboard.ColorOf(active?"#080808":"#F3F3F3");
         }
         void Refresh(){
-            ((TextBlock)win.FindName("UpdateTitle")).Text=(en?"Updates":"Обновления")+" · GitHub · "+Updates.Display(Updates.Current);
+            ((TextBlock)win.FindName("UpdateTitle")).Text=(en?"Updates":"Обновления")+" · GitHub · "+Updates.BuildLabel;
             B("AutoUpdate").Content=en?(check?"Startup check: on":"Startup check: off"):(check?"При запуске: вкл":"При запуске: выкл");
             Style("AutoUpdate",check);
+            B("WatchSound").Content=en?(sound?"Monitor alert sound: on":"Monitor alert sound: off"):(sound?"Звук предупреждений: вкл":"Звук предупреждений: выкл");
+            Style("WatchSound",sound);
             if(B("CheckUpdate").IsEnabled)B("CheckUpdate").Content=en?"Check now":"Проверить сейчас";
             B("Browse").Content=en?"Choose GIF…":"Выбрать GIF…";
             B("Reset").Content=en?"Restore ASCII":"Вернуть ASCII";
@@ -136,7 +139,7 @@ public sealed record Preferences(string Language, bool Animation,string? Artwork
                     if(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))!=art.Id)throw new IOException("GIF changed");
                     File.WriteAllBytes(Artwork.Local(art.Id),bytes);
                 }
-                Save(path,new(en?"en":"ru",motion,art?.Id,check));win.DialogResult=true;
+                Save(path,new(en?"en":"ru",motion,art?.Id,check,sound));win.DialogResult=true;
             }
             catch(Exception e){MessageBox.Show(win,e.Message,"RouteScope");}
         };

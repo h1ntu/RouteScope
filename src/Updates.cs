@@ -14,6 +14,9 @@ internal static class Updates
     const long MaxBytes=256L*1024*1024;
     internal static readonly Version Current=typeof(Updates).Assembly.GetName().Version!;
     internal static string Display(Version v)=>v.ToString(3);
+    internal static string BuildLabel=>typeof(Updates).Assembly
+        .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute),false)
+        .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion.Split('+')[0]??Display(Current);
     static readonly HttpClient Http=new(new HttpClientHandler{AllowAutoRedirect=false}){
         Timeout=TimeSpan.FromSeconds(30),MaxResponseContentBufferSize=1024*1024
     };
@@ -26,7 +29,8 @@ internal static class Updates
         string tag=r.GetProperty("tag_name").GetString()??"";
         if(!tag.StartsWith('v')||!Version.TryParse(tag[1..],out var v)||v.Build<0||v.Revision>=0||"v"+Display(v)!=tag)
             throw new InvalidDataException();
-        if(v<=current)return null;
+        bool samePreview=current==Current && BuildLabel.StartsWith(Display(v)+"-",StringComparison.Ordinal) && Display(current)==Display(v);
+        if(v<=current && !samePreview)return null;
         string name=$"RouteScope-{tag}-win-x64.zip";
         string url=$"https://github.com/{Repo}/releases/download/{tag}/{name}";
         var asset=r.GetProperty("assets").EnumerateArray().Single(a=>a.GetProperty("name").GetString()==name);
@@ -91,7 +95,7 @@ internal static class Updates
         using var cts=new CancellationTokenSource();
         void Closed(object? s,EventArgs e)=>cts.Cancel();
         owner.Closed+=Closed;
-        string title="RouteScope "+Display(Current);
+        string title="RouteScope "+BuildLabel;
         bool downloading=false;
         try{
             var json=await Http.GetStringAsync($"https://api.github.com/repos/{Repo}/releases/latest",cts.Token);

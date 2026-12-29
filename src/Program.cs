@@ -132,7 +132,13 @@ public sealed partial class Dashboard
         root=folder;
         this.configPath=configPath;this.loadConfig=loadConfig;this.runAdmin=orAdmin;
         this.readRouteComponent=readRouteComponent;
-        saveConfig=cfg=>RouteAdmin.Save(this.configPath,cfg);
+        saveConfig=cfg=>{
+            RouteAdmin.Save(this.configPath,cfg);
+            if(watchedRoute is {} active){
+                var saved=cfg.For(active.Steam);
+                if(saved.Mode!="manual" || ConfigNode(saved)?.ToNode()!=active.Node)StopWatch();
+            }
+        };
         WindowBounds.Attach(Win);
         var background=new AsciiField(Win,Get<DockPanel>("Hero"));
         Get<Grid>("Stage").Children.Insert(0,background);
@@ -223,6 +229,7 @@ public sealed partial class Dashboard
         }
         Notify(Preferences.T("Готов к замеру. Каталог узлов обновится при запуске."));
         InitRouting();
+        InitWatch();
         Render();Estimate();
 
         try{
@@ -268,16 +275,23 @@ public sealed partial class Dashboard
     }
     void Set(Run x)
     {
-        run=x;filter="";automatic=true;sort="Score";up=true;slice=false;
+        run=x;Win.Dispatcher.InvokeAsync(()=>{if(run?.Start==x.Start)LoadComparisons(x);});filter="";automatic=true;sort="Score";up=true;slice=false;
         if(run.Routes.All(r=>IsSecond(r.Node.Group)))omit=false;
     }
     void Launch(bool report)
     {
         try{
             if(activeDir==null || run==null || busy)return;
-            string file=Path.Combine(activeDir,Preferences.English?"Report.html":"Отчёт.html");
-            if(!File.Exists(file)||!File.Exists(Path.Combine(activeDir,Preferences.English?"Probes.csv":"Пробы.csv")))Files.Export(run,activeDir);
-            Process.Start(new ProcessStartInfo(report?file:activeDir){UseShellExecute=true});
+            string dir=activeDir;
+            string name=Preferences.English?"Report.html":"Отчёт.html";
+            string file=Path.Combine(dir,name);
+            if(File.Exists(file) && !File.ReadLines(file).Take(4).Any(line=>line.Contains("routescope-score-v2")))
+            {
+                dir=Path.Combine(dir,"Score-v2");
+                file=Path.Combine(dir,name);
+            }
+            if(!File.Exists(file) || !File.Exists(Path.Combine(dir,Preferences.English?"Probes.csv":"Пробы.csv")))Files.Export(run,dir);
+            Process.Start(new ProcessStartInfo(report?file:dir){UseShellExecute=true});
         }catch(Exception ex){Alert(ex);}
     }
     void Status()
@@ -336,6 +350,7 @@ public sealed partial class Dashboard
             foreach(var id in new[]{"Settings","Scope","Mode","Start","RouteButton"})B(id).IsEnabled=true;
             Get<TextBox>("LabelBox").IsEnabled=true;
             B("Start").Content=Preferences.T("Начать замер");B("Start").Background=Mint;
+            if(run!=null && run==prev)LoadComparisons(run);
             Render();Status();if(failure!=null)Notify(failure);
             if(close)Win.Close();
         }
@@ -354,7 +369,11 @@ public sealed partial class Dashboard
         B("Slice").Background=ColorOf(slice?"#494949":"#202020");
         B("Slice").Foreground=slice?Mint:Muted;
         B("Slice").Content=slice?Preferences.T("✓  Первые 60"):Preferences.T("Первые 60");
-        var list=(run==null||run.Done==0?Array.Empty<Row>():Row.Rank(slice?run.First60():run)).Where(r=>(!omit||!IsSecond(r.Group))&&(filter==""||filter==r.Group))
+        var allRows=(run==null||run.Done==0?Array.Empty<Row>():Row.Rank(slice?run.First60():run));
+        var warning=T("SeriesWarning");
+        warning.Text=Row.SeriesWarning(allRows,Preferences.English);
+        warning.Visibility=warning.Text.Length>0?Visibility.Visible:Visibility.Collapsed;
+        var list=allRows.Where(r=>(!omit||!IsSecond(r.Group))&&(filter==""||filter==r.Group))
             .Select((r,i)=>new Entry(i+1,r,(Style)Win.Resources["explain"])).ToArray();
         best=list.FirstOrDefault(x=>x.Value.Eligible);
         object? Key(Entry e)=>sort switch{"Rank"=>e.Rank,"NameCol"=>e.Value.Name,"Median"=>e.Value.Median,"P95"=>e.Value.P95,"P99"=>e.Value.P99,"Jitter"=>e.Value.Jitter,"FailPct"=>e.Value.FailPct,_=>e.Value.Score};
@@ -373,6 +392,7 @@ public sealed partial class Dashboard
     {
         Row? r=Current?.Value;
         B("Leader").IsEnabled=best!=null;B("Copy").IsEnabled=r!=null;
+        UpdateComparison(r);
         T("NodeName").Text=r?.Name??"—";
         T("Role").Text=r==null?Preferences.T("ВЫБРАННЫЙ УЗЕЛ"):Current==best?(r.Count<30?Preferences.T("ПРЕДВАРИТЕЛЬНО"):Preferences.T("ЛИДЕР ВЫБОРКИ")):best==null?Preferences.T("НЕТ РЕКОМЕНДАЦИИ"):Preferences.T("ВЫБРАННЫЙ УЗЕЛ");
         T("Info").Text=r==null?Preferences.T("Суммарный RTT, мс"):(Preferences.English ? $"RTT, ms   ·   {r.Good}/{r.Count}" : $"RTT, мс   ·   {r.Good}/{r.Count}")+(r.Status==""?"":"   ·   "+r.Status);

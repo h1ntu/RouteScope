@@ -44,7 +44,7 @@ public static class Engine
     public static bool Decode(ReadOnlySpan<byte> buf,ReadOnlySpan<byte> id,out int ms,out bool limit)
         =>ProbeCodec.Decode(buf,id,out ms,out limit);
 
-    static async Task<Sample> Probe(Node node,CancellationToken cancel)
+    internal static async Task<Sample> Probe(Node node,CancellationToken cancel)
     {
         var ep=IPEndPoint.Parse(node.Address);
         ep.Port++;

@@ -49,7 +49,7 @@ jobs:
           $roots = @(Get-ChildItem artifacts -Directory)
           if ($roots.Count -ne 1) { throw 'Expected exactly one build' }
           $version = ([xml](Get-Content src/TunnelLab.csproj -Raw)).Project.PropertyGroup.Version
-          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
+          if ($version -notmatch '^\d+\.\d+\.\d+(-preview\.\d+)?$') { throw 'Invalid version' }
           if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
             throw 'Tag and project version differ'
           }

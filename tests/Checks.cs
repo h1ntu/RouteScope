@@ -412,6 +412,7 @@ internal static partial class Checks
         var temp=Directory.CreateTempSubdirectory("TunnelLab-test-").FullName;
         try
         {
+            if(args.SequenceEqual(["--tray-smoke"])){TraySmoke(temp);Console.WriteLine("PASS tray "+passed);return;}
             if(args.Length is 1 or 2 && args[0]=="--ui-smoke")
             {
                 UiSmoke(temp,args.Length==2?Path.GetFullPath(args[1]):null);
@@ -419,6 +420,7 @@ internal static partial class Checks
                 return;
             }
             UpdateChecks(temp).GetAwaiter().GetResult();
+            WatchChecks(temp);
             AdminResultContract();
             ReportLabel(temp);
             CatalogAndArgs();

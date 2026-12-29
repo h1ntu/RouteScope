@@ -12,5 +12,6 @@
   <Compile Include="../Shared/*.cs" Link="Shared\%(Filename)%(Extension)" />
   <EmbeddedResource Include="../src/Preferences.xaml;../src/English.json;../src/ReportEnglish.html;../src/View.xaml;../src/Report.html;../src/LICENSE.txt" />
  </ItemGroup>
+ <ItemGroup><EmbeddedResource Include="../src/watch-preview.wav" LogicalName="watch-preview.wav" /></ItemGroup>
  <Import Project="../ComponentBuild.targets" />
 </Project>

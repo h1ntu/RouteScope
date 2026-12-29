@@ -50,6 +50,12 @@ GIFs at least as wide as the window in physical pixels span the header with fade
 3. Compare median latency, P95 and failures. When medians are close, a lower P95 indicates fewer large delays. Longer samples give more useful P99 estimates.
 4. Open **History** to recall a run. The HTML report lets you compare two runs. **CSV** opens the results folder.
 
+The table uses the following score:
+
+`0.50 × median + 0.35 × P95 + 0.15 × P99 + 1.25 × jitter + 240 × failure fraction + 5 × max(0, longest failure streak − 1) + 100 × limit fraction`
+
+Both fractions use all probes as the denominator, on a scale of 0 to 1. One miss in 30 probes adds 8 points. Table and history jitter use the mean absolute change between adjacent successful RTT samples. The live alert “Typical RTT step” uses the median absolute change in a ten-probe window. A missing reply breaks the pair in both calculations.
+
 The score combines latency, jitter and penalties for failures and limits. Lower scores are better. Failed probes do not directly measure game packet loss or hit registration.
 
 ## Routes

@@ -30,6 +30,10 @@ internal static partial class Checks
         var settings = Preferences.Dialog(null, path);
         try
         {
+            var sound=FindControl<Button>(settings,"WatchSound");
+            Check(sound.Content.ToString()!.Contains("выкл") && !Preferences.Current.WatchSound,"monitor sound defaults to off");
+            ClickButton(settings,"WatchSound");
+            Check(sound.Content.ToString()!.Contains("вкл") && !Preferences.Current.WatchSound,"sound toggle respects draft until saved");
             var auto = FindControl<Button>(settings, "AutoUpdate");
             Check(auto.Content.ToString() == "При запуске: выкл", "UI startup update check is off");
             ClickButton(settings, "AutoUpdate");

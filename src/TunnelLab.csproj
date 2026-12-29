@@ -5,7 +5,7 @@
     <OutputType>WinExe</OutputType>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>3.2.7</Version>
+    <Version>3.3.0</Version>
     <Product>RouteScope · STALZONE</Product>
     <AssemblyName>TunnelLab</AssemblyName>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -21,5 +21,6 @@
   <ItemGroup>
     <EmbeddedResource Include="View.xaml;Report.html;Preferences.xaml;English.json;ReportEnglish.html;LICENSE.txt" />
   </ItemGroup>
+ <ItemGroup><EmbeddedResource Include="watch-preview.wav" LogicalName="watch-preview.wav" /></ItemGroup>
  <Import Project="../ComponentBuild.targets" />
 </Project>

@@ -112,6 +112,8 @@ internal static partial class Checks
             "a new selection supersedes an earlier established connection");
 
         File.WriteAllLines(path,new[]{start,Selected(actual,10),Connecting(saved,11),Established(saved,12)});
+        Check(GameLogCheck.Verify(profile,"Steam",good).Summary.Contains("UDP (Protos)"),"endpoint-matched Protos connection");
+        Check(newerSelection.Summary.Contains("не указан в журнале"),"reconnect clears old transport");
         var newerConnection=GameLogCheck.Verify(profile,"Steam",good);
         Check(newerConnection.Warning && newerConnection.Summary.Contains($"игра подключилась к {saved}"),
             "a later established connection takes precedence over the override selection");
@@ -120,6 +122,11 @@ internal static partial class Checks
         Check(GameLogCheck.Verify(profile,"Steam",good).Summary.Contains("не найдено"),
             "a newer attempt to a different address does not reuse an old override selection");
 
+        File.WriteAllLines(path,new[]{start,Selected(actual,10),Timestamp(sessionStarted.AddSeconds(12))+" [connect/INFO] Transport: roxy_tunnel_tcp"});
+        var tcpSelection=GameLogCheck.Verify(profile,"Steam",null);
+        Check(tcpSelection.Warning && tcpSelection.Summary.Contains("Транспорт: TCP") && tcpSelection.Summary.Contains("UDP"),"explicit TCP warns even without a route mismatch");
+        File.WriteAllLines(path,new[]{start,Selected(actual,10),Timestamp(sessionStarted.AddSeconds(12))+" [main/INFO] HTTP CONNECT tunnel established, response 200"});
+        Check(GameLogCheck.Verify(profile,"Steam",good).Summary.Contains("не указан в журнале"),"HTTP CONNECT is not game transport");
         File.WriteAllLines(path,new[]{start,Selected("999.119.149.8:29450",10),
             Timestamp(sessionStarted.AddSeconds(11))+$" [main/INFO] text: Selected override tunnel entrypoint: {actual}"});
         Check(GameLogCheck.Verify(profile,"Steam",good).Summary.Contains("не найдено"),

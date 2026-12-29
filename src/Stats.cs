@@ -61,8 +61,16 @@ public sealed class Row
         Remote=Quantile(ok.Select(s=>(double)s.Server!.Value));
         Jitter=diffs.Count>0?diffs.Average():null;
         // Transparent comparative cost. No model of in-game hit registration.
-        Score=0.5*Median+0.35*P95+0.15*P99+0.5*(Jitter??0)
-            +1000d*Failed/Count+5*Math.Max(0,Chain-1)+100d*Limits/Count;
+        Score=0.5*Median+0.35*P95+0.15*P99+1.25*(Jitter??0)
+            +240d*Failed/Count+5*Math.Max(0,Chain-1)+100d*Limits/Count;
+    }
+    internal static string SeriesWarning(Row[] rows,bool en)
+    {
+        if(rows.Length<4 || rows.Select(r=>r.Group).Distinct().Count()<2)return "";
+        int noisy=rows.Count(r=>r.Good>=20 && r.Jitter>=4);
+        if(4*noisy<3*rows.Length)return "";
+        return en?$"Elevated jitter across routes: {noisy}/{rows.Length} nodes at ≥ 4 ms."
+            :$"Повышенный джиттер в серии: {noisy} из {rows.Length} узлов ≥ 4 мс.";
     }
     public static Row[] Rank(Run run)=>run.Routes.Select(x=>new Row(x))
         .OrderByDescending(x=>x.Eligible).ThenBy(x=>x.Score??double.MaxValue)
@@ -99,7 +107,7 @@ static class Files
         }
         var first60=run.Done>60?Row.Rank(run.First60()):Array.Empty<Row>();
         var dto=new {
-            first60,tips=Help.Tips,
+            first60,tips=Help.Tips,seriesWarning=Row.SeriesWarning(rows,Preferences.English),
             run.Label,run.Start,run.Done,run.Rounds,run.Source,End=run.Routes.Max(r=>r.Data.Last().At),
             routes=rows.Select(r=>new{v=r,points=r.Route.Data.Select(s=>new object?[]{s.At.ToString("HH:mm:ss.fff"),s.Client,s.Server,s.Limit,s.Error})})
         };
