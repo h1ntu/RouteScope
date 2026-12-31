@@ -439,7 +439,12 @@ public sealed partial class Dashboard
             B("ExcludeSecond").Content=(excluded?"✓  ":"")+Preferences.T("Без MSK2 и MSK2X в авто");
             string Short(LauncherProfile p)=>p.Mode=="off"?Preferences.T("выкл"):p.Mode=="auto"?(Preferences.T("авто")+(p.ExcludedGroups.Count>0?" (−"+string.Join(",",p.ExcludedGroups)+")":"")):(Preferences.T("ручной: ")+(p.Node?.Name??"—"));
             var component=readRouteComponent();
-            T("RouteStatus").Text=Preferences.T("Маршрут    ·    Steam / ")+Short(config.Steam)+"     ·     EXBO / "+Short(config.Exbo)+"     ·     "+(component.Registration.State==IfeoState.Ours?Preferences.T("компонент установлен"):Preferences.T("компонент не установлен"));
+            string compShort=component.Status.Installed
+                ?Preferences.T("компонент установлен")
+                :component.Registration.State==IfeoState.Ours
+                    ?Preferences.T("требуется переустановка")
+                    :Preferences.T("компонент не установлен");
+            T("RouteStatus").Text=Preferences.T("Маршрут    ·    Steam / ")+Short(config.Steam)+"     ·     EXBO / "+Short(config.Exbo)+"     ·     "+compShort;
 
             T("RouteChosen").Text=pendingNode==null?Preferences.T("Выбери узел"):pendingNode.Name+"    ·    "+pendingNode.Address;
             var r=PendingMetrics;
@@ -453,6 +458,9 @@ public sealed partial class Dashboard
             var status=component.Status;
             T("ComponentStatus").Text=Preferences.TranslateStatus(status.Text);
             T("ComponentStatus").Foreground=status.Installed?Mint:Amber;
+            B("InstallComponent").Content=component.Registration.State==IfeoState.Ours && !status.Installed
+                ?Preferences.T("Переустановить компонент")
+                :Preferences.T("Установить компонент");
             B("InstallComponent").Visibility=status.Installed?Visibility.Collapsed:Visibility.Visible;
             B("RemoveComponent").IsEnabled=status.Installed || component.Registration.State==IfeoState.Ours;
 

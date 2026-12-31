@@ -158,14 +158,21 @@ internal static partial class Checks
     sealed class MemoryIfeo:IIfeoStore
     {
         public IfeoInfo Info=new(IfeoState.NotInstalled,null,null,false);
-        public bool FailSet;
+        public bool FailSet, FailDelete;
+        public readonly List<string> Ops=new();
         public IfeoInfo Read()=>Info;
         public void SetDebugger(string value)
         {
+            Ops.Add("set");
             if(FailSet)throw new IOException("injected registry failure");
             Info=new(IfeoState.Ours,value,null,false);
         }
-        public void DeleteDebugger(){Info=new(IfeoState.NotInstalled,null,null,false);}
+        public void DeleteDebugger()
+        {
+            Ops.Add("delete");
+            if(FailDelete)return;
+            Info=new(IfeoState.NotInstalled,null,null,false);
+        }
     }
 
     static void Component(string temp)
@@ -178,13 +185,22 @@ internal static partial class Checks
         Check(status.Installed&&status.Text.Contains("установлен"),"fresh install registers helper");
         Check(store.Info.State==IfeoState.Ours&&store.Info.Debugger=="\""+helper+"\"","IFEO Debugger points to installed helper");
         Check(File.ReadAllBytes(helper).SequenceEqual(payload),"helper bytes match payload");
+        store.Ops.Clear();
         var again=ComponentInstaller.Install(payload,store,dir,helper,secureAcl:false);
-        Check(again.Installed&&File.ReadAllBytes(helper).SequenceEqual(payload),"repeat install is idempotent");
+        Check(again.Installed&&File.ReadAllBytes(helper).SequenceEqual(payload)&&!store.Ops.Contains("delete"),"repeat install is idempotent without deleting IFEO");
         byte[] newer=Enumerable.Range(0,3072).Select(i=>(byte)(i*13)).ToArray();
-        ComponentInstaller.Install(newer,store,dir,helper,secureAcl:false);
-        Check(File.ReadAllBytes(helper).SequenceEqual(newer)&&Directory.GetFiles(dir,"launcher-*.tmp").Length==0,"update replaces helper and removes temp");
+        store.Ops.Clear();
+        var upgraded=ComponentInstaller.Install(newer,store,dir,helper,secureAcl:false);
+        Check(upgraded.Installed&&File.ReadAllBytes(helper).SequenceEqual(newer)&&Directory.GetFiles(dir,"launcher-*.tmp").Length==0,"update replaces helper and removes temp");
+        Check(store.Ops.SequenceEqual(["delete","set"]),"upgrade fully deletes old IFEO before reinstalling");
         var stale=ComponentInstaller.Status(store,helper,newer);
         Check(stale.Installed,"status validates helper bytes");
+
+        store.FailDelete=true;
+        try{ComponentInstaller.Install(payload,store,dir,helper,secureAcl:false);throw new Exception("failed IFEO cleanup not surfaced");}
+        catch(IOException){}
+        Check(File.ReadAllBytes(helper).SequenceEqual(newer)&&store.Info.State==IfeoState.Ours,"failed IFEO cleanup aborts upgrade and keeps previous helper");
+        store.FailDelete=false;
 
         store.FailSet=true;
         try{ComponentInstaller.Install(payload,store,dir,helper,secureAcl:false);throw new Exception("failure not surfaced");}

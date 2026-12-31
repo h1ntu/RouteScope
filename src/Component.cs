@@ -29,16 +29,21 @@ public sealed class RegistryIfeoStore : IIfeoStore
     public void DeleteDebugger()
     {
         using var baseKey=RegistryKey.OpenBaseKey(RegistryHive.LocalMachine,RegistryView.Registry64);
-        using var key=baseKey.OpenSubKey(Ifeo.SubKey,true);
-        if(key==null)return;
-        var info=Ifeo.Read();
-        if(info.State==IfeoState.Foreign)throw new HandlerConflict(info.Detail??"Ключ IFEO принадлежит другой программе.");
-        object? current=key.GetValue("Debugger");
-        if(current==null)return;
-        string text=current.ToString()??"";
-        if(!string.Equals(text.Trim(),Ifeo.DebuggerValue,StringComparison.OrdinalIgnoreCase))
-            throw new HandlerConflict("Ключ IFEO принадлежит другой программе.");
-        key.DeleteValue("Debugger");
+        bool deleteSubKey=false;
+        using(var key=baseKey.OpenSubKey(Ifeo.SubKey,true))
+        {
+            if(key==null)return;
+            var info=Ifeo.Read();
+            if(info.State==IfeoState.Foreign)throw new HandlerConflict(info.Detail??"Ключ IFEO принадлежит другой программе.");
+            object? current=key.GetValue("Debugger");
+            if(current==null)return;
+            string text=current.ToString()??"";
+            if(!string.Equals(text.Trim(),Ifeo.DebuggerValue,StringComparison.OrdinalIgnoreCase))
+                throw new HandlerConflict("Ключ IFEO принадлежит другой программе.");
+            key.DeleteValue("Debugger");
+            deleteSubKey=key.ValueCount==0 && key.SubKeyCount==0;
+        }
+        if(deleteSubKey)baseKey.DeleteSubKey(Ifeo.SubKey,false);
     }
 }
 
@@ -137,6 +142,7 @@ public static class ComponentInstaller
         bool createdDir=false;
         string? temp=null;
         bool replaced=false;
+        bool clearedIfeo=false;
         byte[]? backup=null;
         try
         {
@@ -161,12 +167,31 @@ public static class ComponentInstaller
             }
 
             var existing=new FileInfo(helperPath);
+            bool existingMatches=false;
             if(existing.Exists)
             {
                 if(IsReparse(existing))throw new UnsafeComponentPath("Файл компонента является ссылкой.");
                 if(secureAcl && !OwnedByAdminOrSystem(existing))
                     throw new UnsafeComponentPath("Файл компонента принадлежит другому владельцу.");
                 backup=File.ReadAllBytes(helperPath);
+                existingMatches=backup.AsSpan().SequenceEqual(helperBytes);
+            }
+
+            // When upgrading or repairing an existing RouteScope installation, fully remove the previous
+            // IFEO registration and helper binary, verify removal, then perform a clean install.
+            if(info.State==IfeoState.Ours && !existingMatches)
+            {
+                store.DeleteDebugger();
+                if(store.Read().State!=IfeoState.NotInstalled)
+                    throw new IOException("Не удалось очистить прежнюю запись IFEO перед переустановкой.");
+                clearedIfeo=true;
+                if(existing.Exists)
+                {
+                    existing.Delete();
+                    replaced=true;
+                }
+                foreach(var leftover in dirInfo.GetFiles("launcher-*.tmp"))
+                    if(!IsReparse(leftover))try{leftover.Delete();}catch(IOException){}
             }
 
             temp=Path.Combine(installDir,"launcher-"+Guid.NewGuid().ToString("N")+".tmp");
@@ -180,7 +205,10 @@ public static class ComponentInstaller
             replaced=true;
             if(secureAcl)new FileInfo(helperPath).SetAccessControl(FileAcl());
             store.SetDebugger("\""+helperPath+"\"");
-            return Status(store,helperPath,helperBytes);
+            var result=Status(store,helperPath,helperBytes);
+            if(!result.Installed)
+                throw new IOException("Проверка компонента после установки не пройдена: "+result.Text);
+            return result;
         }
         catch
         {
@@ -189,11 +217,22 @@ public static class ComponentInstaller
             {
                 try
                 {
-                    if(backup!=null)File.WriteAllBytes(helperPath,backup);
+                    if(backup!=null)
+                    {
+                        File.WriteAllBytes(helperPath,backup);
+                        if(secureAcl)new FileInfo(helperPath).SetAccessControl(FileAcl());
+                    }
                     else if(File.Exists(helperPath))File.Delete(helperPath);
                 }
                 catch(IOException){}
                 catch(UnauthorizedAccessException){}
+            }
+            if(clearedIfeo && backup!=null && File.Exists(helperPath))
+            {
+                try{store.SetDebugger("\""+helperPath+"\"");}
+                catch(IOException){}
+                catch(UnauthorizedAccessException){}
+                catch(InvalidOperationException){}
             }
             if(createdDir)
             {
@@ -210,7 +249,12 @@ public static class ComponentInstaller
         helperPath??=Path.Combine(installDir,HelperName);
         var info=store.Read();
         if(info.State==IfeoState.Foreign)throw new HandlerConflict(info.Detail??"Ключ IFEO принадлежит другой программе.");
-        if(info.State==IfeoState.Ours)store.DeleteDebugger();
+        if(info.State==IfeoState.Ours)
+        {
+            store.DeleteDebugger();
+            if(store.Read().State!=IfeoState.NotInstalled)
+                throw new IOException("Не удалось удалить запись IFEO.");
+        }
 
         if(Directory.Exists(installDir) && !IsReparse(new DirectoryInfo(installDir)))
         {

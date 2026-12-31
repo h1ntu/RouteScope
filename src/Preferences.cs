@@ -61,7 +61,10 @@ public sealed record Preferences(string Language, bool Animation,string? Artwork
             ("Адрес совпадает с переданным RouteScope.","The address matches the one supplied by RouteScope."),
             ("В журнале нет подтверждения соединения.","The log has no connection confirmation."),
             ("В окне игры этот маршрут отображается как «Override» — это и есть выбранный узел","The game shows this route as Override, the selected node"),
-            ("Компонент запуска установлен.","Launch component installed."),("Компонент запуска не установлен.","Launch component not installed.")
+            ("Компонент запуска установлен.","Launch component installed."),("Компонент запуска не установлен.","Launch component not installed."),
+            ("Не удалось очистить прежнюю запись IFEO перед переустановкой.","Failed to clear the previous IFEO entry before reinstalling."),
+            ("Проверка компонента после установки не пройдена: ","Component verification failed after installation: "),
+            ("Не удалось удалить запись IFEO.","Failed to remove the IFEO entry.")
         })result=result.Replace(key,value);
         return result;
     }

@@ -1,3 +1,10 @@
+# RouteScope 3.3.1
+
+- При обновлении компонента запуска на новую версию RouteScope полностью удаляет прежнюю запись IFEO (включая пустой подраздел реестра) и старый файл компонента, проверяет очистку, устанавливает новую версию и повторно проверяет регистрацию и контрольную сумму.
+- Строка состояния маршрута на главном экране теперь различает актуальный компонент и состояние «требуется переустановка»; кнопка в разделе «Маршрут» в этом случае предлагает «Переустановить компонент».
+- On launch-component upgrades, RouteScope fully removes the previous IFEO registration (including an empty registry subkey) and binary, verifies cleanup, installs the new version and re-verifies the installed component.
+- The main route status line now distinguishes an outdated component ("reinstall required") from an up-to-date install, and the Route action button switches to "Reinstall component".
+
 # RouteScope 3.3.0
 
 - Для ручного туннеля доступно наблюдение в трее с контрольным узлом. Звук предупреждений включается в настройках. Кнопка наблюдения показывает текущее состояние.
