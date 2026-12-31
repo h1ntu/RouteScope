@@ -1,3 +1,12 @@
+# RouteScope 3.3.2
+
+- Шапка главного окна стала компактнее: таблица рейтинга вмещает больше строк, а в левой карточке открыт график RTT.
+- Кнопки текущей серии («Отчёт» и «CSV») перенесены в заголовок таблицы рейтинга; в шапке оставлены «Наблюдение», «История» и настройки.
+- Предупреждение о повышенном джиттере выделено янтарным акцентом, под статус-строки добавлены полупрозрачные подложки, а блок сравнения с прошлым замером стал компактнее. Кнопка «К лидеру» скрывается, когда лидер уже выбран.
+- Compact main header: the ranking table fits more rows and the left card shows the RTT chart.
+- Moved per-run Report and CSV buttons into the ranking header; kept Monitor, History and Settings in the top bar.
+- Highlighted the series jitter warning in amber, added dark backdrops behind status lines, compacted the previous-run comparison and hid "Best node" when the leader is already selected.
+
 # RouteScope 3.3.1
 
 - При обновлении компонента запуска на новую версию RouteScope полностью удаляет прежнюю запись IFEO (включая пустой подраздел реестра) и старый файл компонента, проверяет очистку, устанавливает новую версию и повторно проверяет регистрацию и контрольную сумму.

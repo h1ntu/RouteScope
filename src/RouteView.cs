@@ -444,7 +444,7 @@ public sealed partial class Dashboard
                 :component.Registration.State==IfeoState.Ours
                     ?Preferences.T("требуется переустановка")
                     :Preferences.T("компонент не установлен");
-            T("RouteStatus").Text=Preferences.T("Маршрут    ·    Steam / ")+Short(config.Steam)+"     ·     EXBO / "+Short(config.Exbo)+"     ·     "+compShort;
+            T("RouteStatus").Text="Steam: "+Short(config.Steam)+"     ·     EXBO: "+Short(config.Exbo)+"     ·     "+compShort;
 
             T("RouteChosen").Text=pendingNode==null?Preferences.T("Выбери узел"):pendingNode.Name+"    ·    "+pendingNode.Address;
             var r=PendingMetrics;

@@ -29,10 +29,11 @@ internal sealed record WatchSummary(DateTimeOffset At, double? Median, double Mi
             : changes.Max()>0 ? (en ? "Worse" : "Стало хуже")
             : changes.Min()<0 ? (en ? "Better" : "Стало лучше")
             : (en ? "Little change" : "Без заметных изменений");
-        return $"{trend} · {earlier.At.LocalDateTime:dd.MM HH:mm} → {At.LocalDateTime:HH:mm}\n" +
-            $"RTT {Dashboard.F(earlier.Median)} → {Dashboard.F(Median)} {(en ? "ms" : "мс")}; " +
-            $"P95 {Dashboard.F(earlier.P95)} → {Dashboard.F(P95)}; {(en?"jitter":"джиттер")} {Dashboard.F(earlier.Jitter)} → {Dashboard.F(Jitter)} {(en?"ms":"мс")}; " +
-            $"{(en ? "misses" : "без ответа")} {earlier.Missing:0.#}% → {Missing:0.#}%";
+        return $"{trend} · {earlier.At.LocalDateTime:dd.MM}\u00A0{earlier.At.LocalDateTime:HH:mm}\u00A0→\u00A0{At.LocalDateTime:HH:mm}\n" +
+            $"RTT\u00A0{Dashboard.F(earlier.Median)}→{Dashboard.F(Median)} · " +
+            $"P95\u00A0{Dashboard.F(earlier.P95)}→{Dashboard.F(P95)} · " +
+            $"{(en?"jit":"дж.")}\u00A0{Dashboard.F(earlier.Jitter)}→{Dashboard.F(Jitter)}\u00A0{(en?"ms":"мс")} · " +
+            $"{(en?"miss":"потерь")}\u00A0{earlier.Missing:0.#}→{Missing:0.#}%";
     }
 
     internal static Dictionary<Node, WatchSummary> Previous(IEnumerable<string> files, DateTimeOffset before,

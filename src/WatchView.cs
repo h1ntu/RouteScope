@@ -196,6 +196,8 @@ public sealed partial class Dashboard
         string text="";
         if(run!=null && row?.Count>=30 && previous.TryGetValue(row.Route.Node,out var older))
             text=WatchSummary.From(run.Start,row.Route.Data).Compare(older,Preferences.English);
-        t.Text=text;t.ToolTip=text;t.Visibility=text.Length>0?Visibility.Visible:Visibility.Collapsed;
+        var vis=text.Length>0?Visibility.Visible:Visibility.Collapsed;
+        t.Text=text;t.ToolTip=text;t.Visibility=vis;
+        Get<System.Windows.Controls.Border>("PreviousBox").Visibility=vis;
     }
 }

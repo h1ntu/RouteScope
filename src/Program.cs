@@ -372,7 +372,9 @@ public sealed partial class Dashboard
         var allRows=(run==null||run.Done==0?Array.Empty<Row>():Row.Rank(slice?run.First60():run));
         var warning=T("SeriesWarning");
         warning.Text=Row.SeriesWarning(allRows,Preferences.English);
-        warning.Visibility=warning.Text.Length>0?Visibility.Visible:Visibility.Collapsed;
+        var warnVis=warning.Text.Length>0?Visibility.Visible:Visibility.Collapsed;
+        warning.Visibility=warnVis;
+        Get<Border>("SeriesWarningBox").Visibility=warnVis;
         var list=allRows.Where(r=>(!omit||!IsSecond(r.Group))&&(filter==""||filter==r.Group))
             .Select((r,i)=>new Entry(i+1,r,(Style)Win.Resources["explain"])).ToArray();
         best=list.FirstOrDefault(x=>x.Value.Eligible);
@@ -391,7 +393,10 @@ public sealed partial class Dashboard
     void Detail()
     {
         Row? r=Current?.Value;
-        B("Leader").IsEnabled=best!=null;B("Copy").IsEnabled=r!=null;
+        bool showLeader=best!=null && Current!=best;
+        B("Leader").IsEnabled=showLeader;
+        B("Leader").Visibility=showLeader?Visibility.Visible:Visibility.Collapsed;
+        B("Copy").IsEnabled=r!=null;
         UpdateComparison(r);
         T("NodeName").Text=r?.Name??"—";
         T("Role").Text=r==null?Preferences.T("ВЫБРАННЫЙ УЗЕЛ"):Current==best?(r.Count<30?Preferences.T("ПРЕДВАРИТЕЛЬНО"):Preferences.T("ЛИДЕР ВЫБОРКИ")):best==null?Preferences.T("НЕТ РЕКОМЕНДАЦИИ"):Preferences.T("ВЫБРАННЫЙ УЗЕЛ");
